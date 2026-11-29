@@ -250,10 +250,7 @@ object Shapes {
     /** [LEAF_CORNERS] flipped top to bottom: top left, top right, bottom right, bottom left. */
     val LEAF_REVERSE_CORNERS = floatArrayOf(LEAF_CORNERS[3], LEAF_CORNERS[2], LEAF_CORNERS[1], LEAF_CORNERS[0])
 
-    /** How much taller than wide (or wider than tall) a round shape may stretch to fill its box. */
-    const val ROUND_STRETCH = 1.25f
-
-    /** Round shapes: drawn to fill their box (up to [ROUND_STRETCH] out of round), centered in their cell. */
+    /** Round shapes: as big as their box allows, never stretched, centered in their cell. */
     val ROUND_SHAPES = setOf(
         WidgetShape.circle, WidgetShape.cookie, WidgetShape.clover, WidgetShape.flower, WidgetShape.sideCircle,
         WidgetShape.gem, WidgetShape.softBurst, WidgetShape.sunny,
@@ -285,13 +282,12 @@ object Shapes {
         // or the height set in Settings → Widget look (which applies to every pill, whatever its cell).
         if (shape == WidgetShape.pill) h = min(h, maxH ?: (w * PILL_RATIO).roundToInt().coerceIn(PILL_MIN, PILL_MAX))
         // A circle or cookie is as big as the shorter side allows.
-        // A round shape takes the same box as the rounded panel beside it (One UI's height, so it lines up with
-        // Samsung's widgets), stretched to fill it, but no more than ROUND_STRETCH one way or the other, so a circle
-        // in a wide cell stays round-ish instead of becoming a long oval.
+        // A round shape is as big as fits in the rounded panel's box (One UI's height, so it lines up with Samsung's
+        // widgets), and never stretched: a circle stays a circle, a flower keeps its petals even.
         if (shape in ROUND_SHAPES) {
             if (look.squareCells && !fillHeight && height > ONE_ROW_MAX) h = max(min(h, ONE_ROW_MAX + 1), h - 2 * ONE_UI_MARGIN)
-            if (w > h * ROUND_STRETCH) w = (h * ROUND_STRETCH).roundToInt()
-            if (h > w * ROUND_STRETCH) h = (w * ROUND_STRETCH).roundToInt()
+            w = min(w, h)
+            h = w
         }
         val radius = when (shape) {
             WidgetShape.rounded -> look.cornerRadius ?: design.cornerRadius

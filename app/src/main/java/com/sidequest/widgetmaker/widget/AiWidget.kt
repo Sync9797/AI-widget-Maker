@@ -496,7 +496,7 @@ private fun DesignWidget(
                 val phoneText = PhoneText(context)
                 // Sized to fit the panel: shrunk if it's too tall, long texts in crowded rows cut short with "…".
                 val fitted = com.sidequest.widgetmaker.spec.Fitter.fit(
-                    root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - padBottom).toFloat(), k, tokens,
+                    root, panel.width - 2 * panel.padH * k, panel.height - (panel.padTop + padBottom) * k, k, tokens,
                     measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows, outline = outline,
                 )
                 val fittedPaint = if (fitted.k == k) paint else Paint(art.styler, albumArt, fitted.k, partTaps = paint.partTaps, weatherIcons = look.weatherIcons, whole = paint.whole)

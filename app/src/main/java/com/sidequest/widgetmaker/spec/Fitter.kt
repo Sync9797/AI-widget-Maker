@@ -55,6 +55,9 @@ object Fitter {
 
     fun interface TextMeasure {
         fun width(text: String, sizeSp: Float, weight: Weight): Float
+
+        /** How tall [lines] lines of text [sizeSp] sp are, in dp, before the font size setting. */
+        fun height(sizeSp: Float, lines: Int): Float = lines * sizeSp * 1.18f
     }
 
     /** Typical character widths, erring wide. */
@@ -99,7 +102,7 @@ object Fitter {
         fun textWidth(text: String, size: Float, weight: Weight = Weight.normal) = measure.width(text, size, weight) * 1.04f
 
         /** A line of text [size] sp tall, in dp, at the phone's font size setting. */
-        fun line(size: Float) = size * fontScale * 1.18f
+        fun line(size: Float, lines: Int = 1) = measure.height(size, lines) * fontScale
 
         fun kids(node: Node) = when (node) {
             is ColumnNode -> node.children.filter(shows)
@@ -140,7 +143,7 @@ object Fitter {
             is TextNode -> {
                 val w = textWidth(tokens.fill(node.text), node.size * k, node.weight)
                 val lines = min(node.maxLines, max(1, ceil(w / max(1f, avail)).toInt()))
-                lines * line(node.size * k) + if (node.highlight) 2 * k else if (node.chip) 8 * k else 0f
+                line(node.size * k, lines) + if (node.highlight) 2 * k else if (node.chip) 8 * k else 0f
             }
             is ClockNode -> line(node.size * k)
             is IconNode -> node.size * k

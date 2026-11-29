@@ -507,7 +507,7 @@ internal object StarterDesigns {
                {"type":"text","text":"{calendar.1.time} · {calendar.1.day}","size":11,"color":"$SUB","maxLines":1,"show":{"ifSet":"{calendar.1}"}},
                {"type":"text","text":"No events","size":13,"color":"$SUB","show":{"ifEmpty":"{calendar.1}"}}]},
               $ADD_EVENT]},
-             {"type":"row","grow":true,"show":{"minHeight":130},"children":[
+             {"type":"row","grow":true,"verticalAlign":"top","show":{"minHeight":130},"children":[
               {"type":"column","show":{"minWidth":250},"children":[
                {"type":"clock","format":"d","size":56,"color":"$INK","weight":"light"},
                {"type":"row","tone":"strong","cornerRadius":12,"padding":4,"children":[{"type":"clock","format":" MMM · EEE ","size":11,"color":"$LIGHT","weight":"bold"}]},
@@ -515,7 +515,7 @@ internal object StarterDesigns {
                $ADD_EVENT]},
               {"type":"spacer","size":14,"show":{"minWidth":250}},
               {"type":"column","grow":true,"children":[
-               {"type":"row","verticalAlign":"center","show":{"maxWidth":249},"children":[
+               {"type":"row","height":42,"verticalAlign":"center","show":{"maxWidth":249},"children":[
                 {"type":"clock","format":"d","size":30,"color":"$INK","weight":"light"},
                 {"type":"spacer","size":6},
                 {"type":"clock","format":"MMM","size":12,"color":"$SUB","weight":"bold","grow":true},

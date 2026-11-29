@@ -191,7 +191,7 @@ fun DesignPreview(
                     val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
                     val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
                     val padBottom = if (flows) 0 else panel.padV
-                    val listCorner = if (flows) com.sidequest.widgetmaker.spec.Shapes.listCorner(panel, panel.padH * k) else 0f
+                    val outline = if (flows) com.sidequest.widgetmaker.widget.ShapeOutline.of(panel, panel.padH * k, panel.padTop * k, 6f) else null
                     Box(Modifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp)) {
                         val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom)
                         val phoneText = remember { com.sidequest.widgetmaker.widget.PhoneText(context) }
@@ -199,22 +199,17 @@ fun DesignPreview(
                         val fitted = remember(design, panel, k, tokens) {
                             com.sidequest.widgetmaker.spec.Fitter.fit(
                                 root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - padBottom).toFloat(), k, tokens,
-                                measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows,
+                                measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows, outline = outline,
                             )
                         }
                         val fittedPaint = if (fitted.k == k) paint else PreviewPaint(art.styler, paint.dark, fitted.k, icons)
-                        if (fit.shows(fitted.root)) androidx.compose.runtime.CompositionLocalProvider(LocalListCorner provides listCorner) {
-                            PreviewNode(fitted.root, tokens, fittedPaint, fit, Modifier.fillMaxSize())
-                        }
+                        if (fit.shows(fitted.root)) PreviewNode(fitted.root, tokens, fittedPaint, fit, Modifier.fillMaxSize())
                     }
                 }
             }
         }
     }
 }
-
-/** The corner radius (dp) a scrolling list is cut off with, when it runs down to the panel's curved bottom; 0 if not. */
-private val LocalListCorner = androidx.compose.runtime.compositionLocalOf { 0f }
 
 @Composable
 private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fit, modifier: Modifier) {
@@ -225,8 +220,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
     }
     when (node) {
         is ColumnNode -> Column(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height)
-                .then(if (node.scroll && LocalListCorner.current > 0f) Modifier.clip(RoundedCornerShape(LocalListCorner.current.dp)) else Modifier)
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd)
                 .then(if (node.scroll) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             horizontalAlignment = when (node.align) {
                 HAlign.start -> Alignment.Start
@@ -240,7 +234,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
             },
         ) { node.children.filter(fit::shows).forEach { ColumnChild(it, tokens, paint.inside(node.tone), fit) } }
         is RowNode -> Row(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height),
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
             horizontalArrangement = when (node.align) {
                 HAlign.start -> Arrangement.Start
                 HAlign.center -> Arrangement.Center
@@ -557,8 +551,12 @@ private fun container(
     modifier: Modifier, paint: PreviewPaint, background: String?, radius: Int, padding: Int,
     tone: com.sidequest.widgetmaker.spec.Tone? = null,
     height: Int = 0,
+    indentStart: Int = 0,
+    indentEnd: Int = 0,
 ): Modifier {
     var m = if (height > 0) modifier.height((height * paint.k).dp) else modifier
+    // Indents sit outside the background, as clear room at the start and end.
+    if (indentStart > 0 || indentEnd > 0) m = m.padding(start = (indentStart * paint.k).dp, end = (indentEnd * paint.k).dp)
     if (background != null || tone != null) m = m.clip(RoundedCornerShape((radius * paint.k).dp)).background(paint(Role.toned(Role.Container, tone), background ?: "#FF2F5C9E"))
     if (padding > 0) m = m.padding((padding * paint.k).dp)
     return m

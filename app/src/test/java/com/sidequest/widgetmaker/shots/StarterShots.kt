@@ -112,6 +112,7 @@ class StarterShots {
 
     /** Every shape, and the oval 1-row look, in each theme. */
     @Test
+    @Config(qualifiers = "w1400dp-h2000dp-xhdpi")
     fun shapes() {
         val out = File("build/screenshots").apply { mkdirs() }
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -148,6 +149,13 @@ class StarterShots {
                     DesignPreview(pill, PreviewSize.Strip, theme, shape = WidgetShape.stadium)
                     DesignPreview(clock, PreviewSize.Wide, theme, shape = WidgetShape.ticket)
                     DesignPreview(clock, PreviewSize.Tall, theme, shape = WidgetShape.pebble)
+                }
+                Text("The agenda in every shape: its rows keep inside the outline", color = Color.White)
+                val agenda = Starters.all.first { it.title == "Upcoming events" }.design
+                WidgetShape.entries.chunked(6).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        row.forEach { DesignPreview(agenda, PreviewSize.Square, theme, shape = it) }
+                    }
                 }
                 Text("Oval 1-row widgets, max height 64 · edge 1.5 · radius 32", color = Color.White)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

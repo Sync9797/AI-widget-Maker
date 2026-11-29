@@ -185,24 +185,36 @@ fun DesignPreview(
                     art.edge?.let { edge ->
                         Image(remember(edge) { edge.asImageBitmap() }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    Box(Modifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (panel.padV * k).dp)) {
-                        val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV)
+                    // A scrolling list runs down to a curved bottom edge, cut off along it, as on the home screen.
+                    // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
+                    val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV)
+                    val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
+                    val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
+                    val padBottom = if (flows) 0 else panel.padV
+                    val listCorner = if (flows) com.sidequest.widgetmaker.spec.Shapes.listCorner(panel, panel.padH * k) else 0f
+                    Box(Modifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp)) {
+                        val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom)
                         val phoneText = remember { com.sidequest.widgetmaker.widget.PhoneText(context) }
                         // Sized to fit, as on the home screen (see Fitter).
                         val fitted = remember(design, panel, k, tokens) {
                             com.sidequest.widgetmaker.spec.Fitter.fit(
-                                design.root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - panel.padV).toFloat(), k, tokens,
+                                root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - padBottom).toFloat(), k, tokens,
                                 measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows,
                             )
                         }
                         val fittedPaint = if (fitted.k == k) paint else PreviewPaint(art.styler, paint.dark, fitted.k, icons)
-                        if (fit.shows(fitted.root)) PreviewNode(fitted.root, tokens, fittedPaint, fit, Modifier.fillMaxSize())
+                        if (fit.shows(fitted.root)) androidx.compose.runtime.CompositionLocalProvider(LocalListCorner provides listCorner) {
+                            PreviewNode(fitted.root, tokens, fittedPaint, fit, Modifier.fillMaxSize())
+                        }
                     }
                 }
             }
         }
     }
 }
+
+/** The corner radius (dp) a scrolling list is cut off with, when it runs down to the panel's curved bottom; 0 if not. */
+private val LocalListCorner = androidx.compose.runtime.compositionLocalOf { 0f }
 
 @Composable
 private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fit, modifier: Modifier) {
@@ -214,6 +226,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
     when (node) {
         is ColumnNode -> Column(
             modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height)
+                .then(if (node.scroll && LocalListCorner.current > 0f) Modifier.clip(RoundedCornerShape(LocalListCorner.current.dp)) else Modifier)
                 .then(if (node.scroll) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             horizontalAlignment = when (node.align) {
                 HAlign.start -> Alignment.Start

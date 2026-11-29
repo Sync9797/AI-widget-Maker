@@ -115,8 +115,8 @@ class FitterTest {
         val rounded = com.sidequest.widgetmaker.spec.Panel(200, 200, com.sidequest.widgetmaker.spec.WidgetShape.rounded, 28, 16, 16, 16)
         val star = rounded.copy(shape = com.sidequest.widgetmaker.spec.WidgetShape.softBurst)
         assertTrue(Shapes.listFlows(root, rounded))
-        // A star's points can't hold a list's corners: it keeps its padding.
-        assertEquals(false, Shapes.listFlows(root, star))
+        // Every shape now holds it: its rows keep inside the outline (see the next test).
+        assertTrue(Shapes.listFlows(root, star))
         // A list hidden at this size doesn't count.
         assertEquals(false, Shapes.listFlows(root, rounded, shows = { it !== list }))
         // What sits beside the list keeps its room at the bottom; the list itself doesn't.
@@ -124,5 +124,32 @@ class FitterTest {
         val side = kept.children[0] as ColumnNode
         assertEquals(16, (side.children.last() as com.sidequest.widgetmaker.spec.SpacerNode).size)
         assertEquals(list, kept.children[1])
+    }
+
+    @Test
+    fun listRowsKeepInsideACurvedShape() {
+        // A circle 200 dp across: its inside at height y (from the top) spans 100 ± sqrt(100² - (y - 100)²).
+        val circle = com.sidequest.widgetmaker.spec.Outline { y0, y1 ->
+            fun half(y: Float) = kotlin.math.sqrt(kotlin.math.max(0f, 100f * 100f - (y - 100f) * (y - 100f)))
+            val h = kotlin.math.min(half(y0), half(y1))
+            if (h <= 0f) null else (100f - h) to (100f + h)
+        }
+        val rows = List(8) { ColumnNode(children = listOf(TextNode("row")), height = 30) }
+        val list = ColumnNode(children = rows, scroll = true, grow = true)
+        // The list starts 40 dp down (under a header), as in a widget.
+        val fitted = Fitter.fit(ColumnNode(children = listOf(com.sidequest.widgetmaker.spec.SpacerNode(size = 40), list)), 200f, 200f, 1f, tokens, shows = { true }, outline = circle).root as ColumnNode
+        val laid = fitted.children[1] as ColumnNode
+        val shown = laid.children.filterIsInstance<ColumnNode>()
+        // Each row is indented to keep inside the circle where it sits: deeper in further down.
+        var y = 40f
+        for ((i, row) in shown.withIndex()) {
+            if (laid.height > 0 && y + 30 > 40 + laid.height) break
+            val half = kotlin.math.sqrt(kotlin.math.max(0f, 100f * 100f - (kotlin.math.max(kotlin.math.abs(y - 100f), kotlin.math.abs(y + 30 - 100f))).let { it * it }))
+            assertTrue("row $i starts inside", row.indentStart >= (100 - half) - 1)
+            assertTrue("row $i ends inside", 200 - row.indentEnd <= (100 + half) + 1)
+            y += 30
+        }
+        // The list stops where the circle gets too narrow, so nothing scrolls through the bottom of it.
+        assertTrue("list ends at ${laid.height}", laid.height in 1..199)
     }
 }

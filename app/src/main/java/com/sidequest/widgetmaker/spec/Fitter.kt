@@ -38,6 +38,9 @@ object Fitter {
      * How wide text is, in dp, at a text size in sp. On the phone it's measured with the font the home screen
      * draws with, at the phone's font size setting; [Estimate] guesses from typical character widths (tests).
      */
+    /** The narrowest a list row may be (a share of the list's width) where a curved shape closes in. */
+    const val MIN_ROW_WIDTH = 0.55f
+
     /** How much taller than measured a scrolling list's rows are counted when working out which fit whole. */
     const val ROW_ALLOWANCE = 1.08f
 
@@ -60,15 +63,16 @@ object Fitter {
     fun fit(
         root: Node, width: Float, height: Float, k: Float, tokens: Tokens,
         measure: TextMeasure = Estimate, fontScale: Float = 1f, shows: (Node) -> Boolean,
+        outline: Outline? = null,
     ): Result {
-        val m = Measure(tokens, shows, measure, fontScale)
+        val m = Measure(tokens, shows, measure, fontScale, outline)
         var scale = k
         repeat(3) {
             val natural = m.height(root, width, scale)
-            if (natural <= height + 0.5f) return Result(m.spaced(m.rows(root, width, scale), width, height, scale), scale)
+            if (natural <= height + 0.5f) return Result(m.spaced(m.rows(root, width, scale), 0f, 0f, width, height, scale), scale)
             scale = max(k * MIN_SHRINK, scale * (height / natural))
         }
-        return Result(m.spaced(m.rows(root, width, scale), width, height, scale), scale)
+        return Result(m.spaced(m.rows(root, width, scale), 0f, 0f, width, height, scale), scale)
     }
 
     /** How wide [text] is at [size] sp, in dp, roughly (from typical character widths). */
@@ -87,7 +91,10 @@ object Fitter {
         return em * size * (if (weight == Weight.bold) 1.06f else 1f)
     }
 
-    private class Measure(val tokens: Tokens, val shows: (Node) -> Boolean, val measure: TextMeasure, val fontScale: Float) {
+    private class Measure(
+        val tokens: Tokens, val shows: (Node) -> Boolean, val measure: TextMeasure, val fontScale: Float,
+        val outline: Outline? = null,
+    ) {
         /** [text]'s width at [size] sp, in dp, with a little to spare (fonts differ a bit from phone to phone). */
         fun textWidth(text: String, size: Float, weight: Weight = Weight.normal) = measure.width(text, size, weight) * 1.04f
 
@@ -116,8 +123,8 @@ object Fitter {
             is ScaleNode -> if (node.vertical) 30 * k else 0f
             is TimerNode -> textWidth("00:00", node.size * k)
             is SpacerNode -> if (node.grow) 0f else node.size * k
-            is RowNode -> kids(node).sumOf { width(it, k).toDouble() }.toFloat() + 2 * node.padding * k
-            is ColumnNode -> (kids(node).maxOfOrNull { width(it, k) } ?: 0f) + 2 * node.padding * k
+            is RowNode -> kids(node).sumOf { width(it, k).toDouble() }.toFloat() + 2 * node.padding * k + (node.indentStart + node.indentEnd) * k
+            is ColumnNode -> (kids(node).maxOfOrNull { width(it, k) } ?: 0f) + 2 * node.padding * k + (node.indentStart + node.indentEnd) * k
             else -> 0f // Bars, lines, charts, maps and months take the width they're given.
         }
 
@@ -207,37 +214,80 @@ object Fitter {
         }
 
         /**
-         * [node] laid out in [w]×[h] dp, with each scrolling list's gaps opened up so it shows only whole rows: the
-         * rows that fit entirely share out the room left below them, and the next one starts right at the bottom
-         * edge, ready to scroll in, instead of showing cut in half. However many rows there are, it adapts.
+         * [node] laid out in [w]×[h] dp at ([x], [y]) in the content area, with each scrolling list's gaps opened up so
+         * it shows only whole rows: the rows that fit entirely share out the room left below them, and the next one
+         * starts past the bottom edge, ready to scroll in, instead of showing cut in half. With an [outline] (a
+         * curved or pointed shape), each line is also indented to sit inside the shape at its height, and a list
+         * ends where the shape gets too narrow, so nothing pokes out of it.
          */
-        fun spaced(node: Node, w: Float, h: Float, k: Float): Node = when (node) {
+        fun spaced(node: Node, x: Float, y: Float, w: Float, h: Float, k: Float): Node = when (node) {
             is ColumnNode -> {
-                val innerW = w - 2 * node.padding * k
-                val innerH = h - 2 * node.padding * k
-                if (node.scroll) spreadRows(node, innerW, innerH, k) else {
+                val pad = node.padding * k
+                val innerW = w - 2 * pad - (node.indentStart + node.indentEnd) * k
+                val innerH = h - 2 * pad
+                val innerX = x + pad + node.indentStart * k
+                if (node.scroll) spreadRows(node, innerX, y + pad, innerW, innerH, k) else {
                     val shown = kids(node)
                     val fixed = shown.filter { !it.grow }.sumOf { height(it, innerW, k).toDouble() }.toFloat()
                     val growH = max(0f, innerH - fixed) / max(1, shown.count { it.grow })
+                    var cy = y + pad
                     node.copy(children = node.children.map { c ->
-                        if (!shows(c)) c else spaced(c, innerW, if (c.grow) growH else height(c, innerW, k), k)
+                        if (!shows(c)) c else {
+                            val ch = if (c.grow) growH else height(c, innerW, k)
+                            val laid = spaced(c, innerX, cy, innerW, ch, k)
+                            // A line (a row of things, not one that grows to fill the room) keeps inside the shape at its height.
+                            val out = if (laid is RowNode && !c.grow) indented(laid, innerX, innerW, cy, cy + ch, k) else laid
+                            cy += ch
+                            out
+                        }
                     })
                 }
             }
             is RowNode -> {
-                val inner = w - 2 * node.padding * k
-                val innerH = h - 2 * node.padding * k
+                val pad = node.padding * k
+                val inner = w - 2 * pad - (node.indentStart + node.indentEnd) * k
+                val innerH = h - 2 * pad
                 val widths = shares(node, inner, k)
                 var i = 0
-                node.copy(children = node.children.map { c -> if (!shows(c)) c else spaced(c, widths[i++], innerH, k) })
+                var cx = x + pad + node.indentStart * k
+                node.copy(children = node.children.map { c ->
+                    if (!shows(c)) c else {
+                        val cw = widths[i++]
+                        val laid = spaced(c, cx, y + pad, cw, innerH, k)
+                        cx += cw
+                        laid
+                    }
+                })
             }
             else -> node
         }
 
-        private fun spreadRows(list: ColumnNode, w: Float, h: Float, k: Float): ColumnNode {
+        /** How far in from [x] and from [x] + [w] the shape's inside is across the band [y0]..[y1] (dp), or null. */
+        private fun insets(x: Float, w: Float, y0: Float, y1: Float): Pair<Float, Float>? {
+            val (l, r) = outline?.chord(y0, y1) ?: return null
+            return max(0f, l - x) to max(0f, (x + w) - r)
+        }
+
+        /** [node] indented (in design units) to stay inside the shape across the band [y0]..[y1]. */
+        private fun <T : Node> indented(node: T, x: Float, w: Float, y0: Float, y1: Float, k: Float, at: Pair<Float, Float>? = null): T {
+            if (outline == null) return node
+            // Where the shape doesn't reach at all, the line keeps its place rather than vanishing.
+            val (s, e) = at ?: insets(x, w, y0, y1) ?: return node
+            val start = kotlin.math.ceil(s / k).toInt()
+            val end = kotlin.math.ceil(e / k).toInt()
+            @Suppress("UNCHECKED_CAST")
+            return when (node) {
+                is RowNode -> node.copy(indentStart = max(node.indentStart, start), indentEnd = max(node.indentEnd, end)) as T
+                is ColumnNode -> node.copy(indentStart = max(node.indentStart, start), indentEnd = max(node.indentEnd, end)) as T
+                else -> node
+            }
+        }
+
+        private fun spreadRows(list: ColumnNode, x: Float, y: Float, w: Float, h: Float, k: Float): ColumnNode {
             val shown = kids(list)
             var used = 0f
             var whole = 0
+            var narrows = false
             // Rows with a set height are exact; others are measured, and real text runs a few percent taller or
             // shorter than measured, so they're counted a touch tall, with a few dp to spare at the bottom.
             fun set(row: Node) = (row is ColumnNode && row.height > 0) || (row is RowNode && row.height > 0)
@@ -245,25 +295,78 @@ object Fitter {
             for (row in shown) {
                 val rowH = height(row, w, k) * (if (set(row)) 1f else ROW_ALLOWANCE)
                 if (used + rowH > h - slack + 0.5f) break
+                // In a curved shape, a row fits only where the shape is still wide enough for it.
+                if (outline != null) {
+                    val ins = insets(x, w, y + used, y + used + rowH)
+                    if (ins == null || w - ins.first - ins.second < w * MIN_ROW_WIDTH) { narrows = true; break }
+                }
                 used += rowH
                 whole++
             }
-            // Everything fits (nothing to scroll), or not even one row does: leave it as it is.
-            if (whole == 0 || whole == shown.size) return list
+            if (whole == 0) return list
+            if (outline != null) {
+                // In a shape, the list ends right below its last whole row (no gaps pushing rows down into a narrowing
+                // curve), so nothing scrolls through the narrow part, and each row keeps inside the shape where it sits.
+                // Rows that scroll in take the indent of the lowest whole row (the narrowest place they pass).
+                var cy = y
+                var last: Pair<Float, Float>? = null
+                var seen = 0
+                val out = list.children.map { c ->
+                    if (!shows(c)) c else {
+                        val rowH = height(c, w, k)
+                        val placed = if (seen < whole) {
+                            val ins = insets(x, w, cy, cy + rowH)
+                            last = ins
+                            cy += rowH
+                            if (ins == null) c else indented(c, x, w, 0f, 0f, k, ins)
+                        } else last?.let { indented(c, x, w, 0f, 0f, k, it) } ?: c
+                        seen++
+                        placed
+                    }
+                }
+                return list.copy(children = out, height = (used / k).toInt(), grow = false)
+            }
+            // Everything fits (nothing to scroll): only the indents.
+            if (whole == shown.size) return withIndents(list, x, y, w, k, emptyList(), whole, h)
             // The room left, in the design's units, shared by the gaps above rows 2 to whole + 1.
             val left = ((h - used) / k).toInt()
-            if (left <= 0) return list
+            if (left <= 0) return withIndents(list, x, y, w, k, emptyList(), whole, h)
             // The last gap (above the first row that doesn't fit) gets a little more, pushing that row past the edge,
             // so text a few dp shorter on the phone than measured here doesn't let it peek in.
             val gaps = List(whole) { left / whole + (if (it < left % whole) 1 else 0) + (if (it == whole - 1) HIDE_MARGIN else 0) }
+            return withIndents(list, x, y, w, k, gaps, whole, h)
+        }
+
+        /**
+         * [list] with [gaps] opened above rows 2 to whole + 1, and, in a curved shape, each row indented to stay
+         * inside it where it sits; rows that scroll in take the indent at the bottom of the list's room.
+         */
+        private fun withIndents(list: ColumnNode, x: Float, y: Float, w: Float, k: Float, gaps: List<Int>, whole: Int, h: Float): ColumnNode {
             val out = mutableListOf<Node>()
             var seen = 0
+            var cy = y
+            var deepest: Pair<Float, Float>? = null
             for (c in list.children) {
-                if (shows(c)) {
-                    if (seen in 1..whole && gaps[seen - 1] > 0) out += SpacerNode(size = gaps[seen - 1])
-                    seen++
+                if (!shows(c)) { out += c; continue }
+                if (seen in 1..gaps.size && gaps[seen - 1] > 0) {
+                    out += SpacerNode(size = gaps[seen - 1])
+                    cy += gaps[seen - 1] * k
                 }
-                out += c
+                val rowH = height(c, w, k)
+                out += if (outline == null) c
+                else if (seen < whole) {
+                    val ins = insets(x, w, cy, cy + rowH)
+                    if (ins != null) deepest = deepest?.let { max(it.first, ins.first) to max(it.second, ins.second) } ?: ins
+                    if (ins == null) c else indented(c, x, w, 0f, 0f, k, ins)
+                } else {
+                    // Rows that scroll in pass the list's bottom first: they keep as far in as any whole row, or
+                    // as far as the shape is at the bottom of the list's room, whichever is further.
+                    val bottom = insets(x, w, y + h - rowH, y + h)
+                    val far = listOfNotNull(deepest, bottom).reduceOrNull { a, b -> max(a.first, b.first) to max(a.second, b.second) }
+                    far?.let { indented(c, x, w, 0f, 0f, k, it) } ?: c
+                }
+                cy += rowH
+                seen++
             }
             return list.copy(children = out)
         }

@@ -340,9 +340,6 @@ suspend fun updateWidget(context: Context, appWidgetId: Int) {
     AiWidget.refresh(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
 }
 
-/** The corner radius (dp) a scrolling list is cut off with, when it runs down to the panel's curved bottom; 0 if not. */
-private val LocalListCorner = androidx.compose.runtime.compositionLocalOf { 0f }
-
 /** Everything one widget draws from, loaded fresh for each revision. */
 private class Inputs(
     val saved: com.sidequest.widgetmaker.spec.SavedDesign?,
@@ -489,7 +486,8 @@ private fun DesignWidget(
             val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
             val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
             val padBottom = if (flows) 0 else panel.padV
-            val listCorner = if (flows) com.sidequest.widgetmaker.spec.Shapes.listCorner(panel, panel.padH * k) else 0f
+            // Its rows keep inside the shape's own outline, a few dp clear of it.
+            val outline = if (flows) ShapeOutline.of(panel, panel.padH * k, panel.padTop * k, 6f) else null
             Box(
                 GlanceModifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp),
             ) {
@@ -499,12 +497,10 @@ private fun DesignWidget(
                 // Sized to fit the panel: shrunk if it's too tall, long texts in crowded rows cut short with "…".
                 val fitted = com.sidequest.widgetmaker.spec.Fitter.fit(
                     root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - padBottom).toFloat(), k, tokens,
-                    measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows,
+                    measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows, outline = outline,
                 )
                 val fittedPaint = if (fitted.k == k) paint else Paint(art.styler, albumArt, fitted.k, partTaps = paint.partTaps, weatherIcons = look.weatherIcons, whole = paint.whole)
-                if (fit.shows(fitted.root)) androidx.compose.runtime.CompositionLocalProvider(LocalListCorner provides listCorner) {
-                    GlanceNode(fitted.root, tokens, fittedPaint, fit, GlanceModifier.fillMaxSize(), root = true)
-                }
+                if (fit.shows(fitted.root)) GlanceNode(fitted.root, tokens, fittedPaint, fit, GlanceModifier.fillMaxSize(), root = true)
             }
         }
     }
@@ -566,9 +562,7 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
     when (node) {
         // A scrolling list: the launcher scrolls it (a ListView underneath), one row per child.
         is ColumnNode -> if (node.scroll) androidx.glance.appwidget.lazy.LazyColumn(
-            // Cut off along the panel's bottom curve when it runs down to it.
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height)
-                .let { m -> LocalListCorner.current.takeIf { it > 0f }?.let { m.cornerRadius(it.dp) } ?: m },
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
             horizontalAlignment = horizontal(node.align),
         ) {
             node.children.filter(fit::shows).forEach { child ->
@@ -578,7 +572,7 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
                 }
             }
         } else Column(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height),
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
             horizontalAlignment = horizontal(node.align),
             verticalAlignment = vertical(node.verticalAlign),
         ) {
@@ -592,7 +586,7 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
             // A row whose parts share out the space must span the width (launchers don't stretch rows themselves).
             modifier = container(
                 if (!node.grow && node.children.any { it.grow }) modifier.fillMaxWidth() else modifier,
-                paint, node.background, node.cornerRadius, node.padding, node.tone, node.height,
+                paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd,
             ),
             horizontalAlignment = horizontal(node.align),
             verticalAlignment = vertical(node.verticalAlign),
@@ -987,8 +981,12 @@ private fun container(
     modifier: GlanceModifier, paint: Paint, background: String?, radius: Int, padding: Int,
     tone: com.sidequest.widgetmaker.spec.Tone? = null,
     height: Int = 0,
+    indentStart: Int = 0,
+    indentEnd: Int = 0,
 ): GlanceModifier {
     var m = if (height > 0) modifier.height((height * paint.k).dp) else modifier
+    // Indents sit outside the background, as clear room at the start and end.
+    if (indentStart > 0 || indentEnd > 0) m = m.padding(start = (indentStart * paint.k).dp, end = (indentEnd * paint.k).dp)
     if (background != null || tone != null) m = m.background(paint(Role.toned(Role.Container, tone), background ?: "#FF2F5C9E")).cornerRadius((radius * paint.k).dp)
     if (padding > 0) m = m.padding((padding * paint.k).dp)
     return m

@@ -100,6 +100,8 @@ object DesignParser {
             cornerRadius = node.cornerRadius.coerceIn(0, 40),
             padding = node.padding.coerceIn(0, 32),
             height = node.height.coerceIn(0, 400),
+            indentStart = node.indentStart.coerceIn(0, 200),
+            indentEnd = node.indentEnd.coerceIn(0, 200),
         )
         is RowNode -> node.copy(
             show = sanitize(node.show),
@@ -109,6 +111,8 @@ object DesignParser {
             cornerRadius = node.cornerRadius.coerceIn(0, 40),
             padding = node.padding.coerceIn(0, 32),
             height = node.height.coerceIn(0, 400),
+            indentStart = node.indentStart.coerceIn(0, 200),
+            indentEnd = node.indentEnd.coerceIn(0, 200),
         )
         is TextNode -> node.copy(
             show = sanitize(node.show),

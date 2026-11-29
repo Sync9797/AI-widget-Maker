@@ -122,7 +122,14 @@ object Fitter {
         }
 
         /** The height a node needs at [avail] dp wide, in dp. */
-        fun height(node: Node, avail: Float, k: Float): Float = when (node) {
+        fun height(node: Node, avail: Float, k: Float): Float = when {
+            // A set height is exact.
+            node is ColumnNode && node.height > 0 -> node.height * k
+            node is RowNode && node.height > 0 -> node.height * k
+            else -> naturalHeight(node, avail, k)
+        }
+
+        private fun naturalHeight(node: Node, avail: Float, k: Float): Float = when (node) {
             is TextNode -> {
                 val w = textWidth(tokens.fill(node.text), node.size * k, node.weight)
                 val lines = min(node.maxLines, max(1, ceil(w / max(1f, avail)).toInt()))
@@ -231,11 +238,13 @@ object Fitter {
             val shown = kids(list)
             var used = 0f
             var whole = 0
+            // Rows with a set height are exact; others are measured, and real text runs a few percent taller or
+            // shorter than measured, so they're counted a touch tall, with a few dp to spare at the bottom.
+            fun set(row: Node) = (row is ColumnNode && row.height > 0) || (row is RowNode && row.height > 0)
+            val slack = if (shown.all(::set)) 0f else FIT_SLACK * k
             for (row in shown) {
-                // Counted a touch tall: real text runs a few percent taller or shorter than measured, and it adds up.
-                val rowH = height(row, w, k) * ROW_ALLOWANCE
-                // A row counts as whole only with a few dp to spare, in case it's a touch taller on the phone.
-                if (used + rowH > h - FIT_SLACK * k) break
+                val rowH = height(row, w, k) * (if (set(row)) 1f else ROW_ALLOWANCE)
+                if (used + rowH > h - slack + 0.5f) break
                 used += rowH
                 whole++
             }

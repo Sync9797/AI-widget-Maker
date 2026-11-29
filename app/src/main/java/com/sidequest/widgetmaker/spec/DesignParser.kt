@@ -99,6 +99,7 @@ object DesignParser {
             background = node.background?.let { Colors.parseOrNull(it)?.let { _ -> it } },
             cornerRadius = node.cornerRadius.coerceIn(0, 40),
             padding = node.padding.coerceIn(0, 32),
+            height = node.height.coerceIn(0, 400),
         )
         is RowNode -> node.copy(
             show = sanitize(node.show),
@@ -107,6 +108,7 @@ object DesignParser {
             background = node.background?.let { Colors.parseOrNull(it)?.let { _ -> it } },
             cornerRadius = node.cornerRadius.coerceIn(0, 40),
             padding = node.padding.coerceIn(0, 32),
+            height = node.height.coerceIn(0, 400),
         )
         is TextNode -> node.copy(
             show = sanitize(node.show),

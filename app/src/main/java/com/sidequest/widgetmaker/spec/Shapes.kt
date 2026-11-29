@@ -194,7 +194,11 @@ object Shapes {
 
     // The arch isn't here: it fills its cell's height, since its round top takes room from the content.
     /** Shapes kept to One UI's height (the default rounded panel among them), so they line up with Samsung's widgets. */
-    private val SQUARE_SHAPES = setOf(WidgetShape.rounded, WidgetShape.squircle, WidgetShape.ticket, WidgetShape.leaf, WidgetShape.leafReverse)
+    private val SQUARE_SHAPES = setOf(
+        WidgetShape.rounded, WidgetShape.squircle, WidgetShape.ticket, WidgetShape.leaf, WidgetShape.leafReverse,
+        // Puffy stretches with its box, so it takes the same box as the rounded panel beside it.
+        WidgetShape.puffy,
+    )
 
     /**
      * A [WidgetShape.leaf]'s corner radii as parts of its shorter side, clockwise from the top left
@@ -209,7 +213,7 @@ object Shapes {
     /** Shapes drawn as big as the shorter side allows, centered in their cell. */
     val ROUND_SHAPES = setOf(
         WidgetShape.circle, WidgetShape.cookie, WidgetShape.clover, WidgetShape.flower, WidgetShape.sideCircle,
-        WidgetShape.gem, WidgetShape.softBurst, WidgetShape.puffy, WidgetShape.sunny,
+        WidgetShape.gem, WidgetShape.softBurst, WidgetShape.sunny,
     )
 
     /** A [WidgetShape.sideCircle]'s round ends: their radius as a part of its side (their centers sit that far in from the corners). */

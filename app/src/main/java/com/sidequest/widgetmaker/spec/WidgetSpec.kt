@@ -137,6 +137,8 @@ data class ColumnNode(
     val background: String? = null,
     val cornerRadius: Int = 0,
     val padding: Int = 0,
+    /** A set height (dp), or 0 to fit its contents: rows of a scrolling list stay exactly this tall. */
+    val height: Int = 0,
     /**
      * Scrolls when its children don't fit, like a list widget (a long Coach brief). Give it "grow" so
      * it takes the room that's left; each child is one row of the list. One per widget at most.
@@ -158,6 +160,8 @@ data class RowNode(
     val background: String? = null,
     val cornerRadius: Int = 0,
     val padding: Int = 0,
+    /** A set height (dp), or 0 to fit its contents: rows of a scrolling list stay exactly this tall. */
+    val height: Int = 0,
     /** Its parts are as tall as the row, so tiles side by side end on one line (give the row "grow"). */
     val stretch: Boolean = false,
     /** Expressive's emphasis: "strong" (the deep tone of the phone's main color) or "pop" (its second color). */

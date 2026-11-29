@@ -105,4 +105,24 @@ class FitterTest {
         val short = Fitter.fit(ColumnNode(children = listOf(ColumnNode(children = rows.take(2), scroll = true, grow = true))), 200f, 100f, 1f, tokens, shows = { true }).root as ColumnNode
         assertEquals(2, (short.children[0] as ColumnNode).children.size)
     }
+
+    @Test
+    fun listsRunDownToACurvedEdgeAndNothingElseDoes() {
+        val Shapes = com.sidequest.widgetmaker.spec.Shapes
+        val list = ColumnNode(children = listOf(TextNode("a")), scroll = true, grow = true)
+        val plus = TextNode("+")
+        val root = com.sidequest.widgetmaker.spec.RowNode(children = listOf(ColumnNode(children = listOf(TextNode("29"), plus)), list))
+        val rounded = com.sidequest.widgetmaker.spec.Panel(200, 200, com.sidequest.widgetmaker.spec.WidgetShape.rounded, 28, 16, 16, 16)
+        val star = rounded.copy(shape = com.sidequest.widgetmaker.spec.WidgetShape.softBurst)
+        assertTrue(Shapes.listFlows(root, rounded))
+        // A star's points can't hold a list's corners: it keeps its padding.
+        assertEquals(false, Shapes.listFlows(root, star))
+        // A list hidden at this size doesn't count.
+        assertEquals(false, Shapes.listFlows(root, rounded, shows = { it !== list }))
+        // What sits beside the list keeps its room at the bottom; the list itself doesn't.
+        val kept = Shapes.keepBesideList(root, 16) as com.sidequest.widgetmaker.spec.RowNode
+        val side = kept.children[0] as ColumnNode
+        assertEquals(16, (side.children.last() as com.sidequest.widgetmaker.spec.SpacerNode).size)
+        assertEquals(list, kept.children[1])
+    }
 }

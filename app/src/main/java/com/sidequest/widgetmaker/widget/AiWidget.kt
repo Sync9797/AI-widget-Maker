@@ -340,6 +340,9 @@ suspend fun updateWidget(context: Context, appWidgetId: Int) {
     AiWidget.refresh(context, GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId))
 }
 
+/** The corner radius (dp) a scrolling list is cut off with, when it runs down to the panel's curved bottom; 0 if not. */
+private val LocalListCorner = androidx.compose.runtime.compositionLocalOf { 0f }
+
 /** Everything one widget draws from, loaded fresh for each revision. */
 private class Inputs(
     val saved: com.sidequest.widgetmaker.spec.SavedDesign?,
@@ -480,19 +483,28 @@ private fun DesignWidget(
             }
             // The panel's own tap, under the content: parts without a tap of their own let it through.
             AndroidRemoteViews(remoteViews = tapLayer(context, open), modifier = GlanceModifier.fillMaxSize())
+            // A scrolling list runs right down to a curved bottom edge, cut off along the curve (see Shapes.listFlows).
+            // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
+            val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV)
+            val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
+            val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
+            val padBottom = if (flows) 0 else panel.padV
+            val listCorner = if (flows) com.sidequest.widgetmaker.spec.Shapes.listCorner(panel, panel.padH * k) else 0f
             Box(
-                GlanceModifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (panel.padV * k).dp),
+                GlanceModifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp),
             ) {
                 // Size rules see the widget as it is before scaling, so a scaled 2×2 stays a 2×2 layout.
-                val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV)
+                val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom)
                 val phoneText = PhoneText(context)
                 // Sized to fit the panel: shrunk if it's too tall, long texts in crowded rows cut short with "…".
                 val fitted = com.sidequest.widgetmaker.spec.Fitter.fit(
-                    design.root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - panel.padV).toFloat(), k, tokens,
+                    root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - padBottom).toFloat(), k, tokens,
                     measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows,
                 )
                 val fittedPaint = if (fitted.k == k) paint else Paint(art.styler, albumArt, fitted.k, partTaps = paint.partTaps, weatherIcons = look.weatherIcons, whole = paint.whole)
-                if (fit.shows(fitted.root)) GlanceNode(fitted.root, tokens, fittedPaint, fit, GlanceModifier.fillMaxSize(), root = true)
+                if (fit.shows(fitted.root)) androidx.compose.runtime.CompositionLocalProvider(LocalListCorner provides listCorner) {
+                    GlanceNode(fitted.root, tokens, fittedPaint, fit, GlanceModifier.fillMaxSize(), root = true)
+                }
             }
         }
     }
@@ -554,7 +566,9 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
     when (node) {
         // A scrolling list: the launcher scrolls it (a ListView underneath), one row per child.
         is ColumnNode -> if (node.scroll) androidx.glance.appwidget.lazy.LazyColumn(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height),
+            // Cut off along the panel's bottom curve when it runs down to it.
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height)
+                .let { m -> LocalListCorner.current.takeIf { it > 0f }?.let { m.cornerRadius(it.dp) } ?: m },
             horizontalAlignment = horizontal(node.align),
         ) {
             node.children.filter(fit::shows).forEach { child ->

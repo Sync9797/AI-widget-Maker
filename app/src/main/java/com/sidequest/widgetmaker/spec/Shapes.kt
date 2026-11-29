@@ -180,6 +180,61 @@ object Shapes {
      */
     fun fillsHeight(landscape: Boolean, smallestScreenWidthDp: Int): Boolean = landscape || smallestScreenWidthDp >= LARGE_SCREEN
 
+    /**
+     * Shapes whose bottom edge is a curve, not a point: a scrolling list can run right down to it, cut off along
+     * the curve, instead of stopping short at a straight line. (A star's or a circle's bottom would leave the
+     * list's corners outside the outline, so those keep their padding.)
+     */
+    private val FLOW_SHAPES = setOf(
+        WidgetShape.rounded, WidgetShape.squircle, WidgetShape.ticket, WidgetShape.leaf, WidgetShape.leafReverse,
+        WidgetShape.puffy, WidgetShape.stadium, WidgetShape.pebble, WidgetShape.arch,
+    )
+
+    /** Whether [root] holds a scrolling list (a column with "scroll") among the parts [shows] lets through. */
+    fun hasScroll(root: Node, shows: (Node) -> Boolean = { true }): Boolean = shows(root) && when (root) {
+        is ColumnNode -> root.scroll || root.children.any { hasScroll(it, shows) }
+        is RowNode -> root.children.any { hasScroll(it, shows) }
+        else -> false
+    }
+
+    /** Whether this design's scrolling list, as shown, runs down to [panel]'s bottom edge (see [FLOW_SHAPES]). */
+    fun listFlows(root: Node, panel: Panel, shows: (Node) -> Boolean = { true }): Boolean =
+        panel.shape in FLOW_SHAPES && hasScroll(root, shows)
+
+    /**
+     * [root] for a panel whose list runs down to the bottom edge: only the list goes there. What sits beside it
+     * in a row (a big date, a "+" button) keeps [pad] of room below it, as if the panel's padding were still there.
+     */
+    fun keepBesideList(root: Node, pad: Int, shows: (Node) -> Boolean = { true }): Node = when {
+        pad <= 0 || !hasScroll(root, shows) -> root
+        root is ColumnNode -> if (root.scroll) root else root.copy(children = root.children.map { keepBesideList(it, pad, shows) })
+        root is RowNode -> root.copy(children = root.children.map { c ->
+            when {
+                !shows(c) || hasScroll(c, shows) -> keepBesideList(c, pad, shows)
+                c is SpacerNode -> c
+                c is ColumnNode -> c.copy(children = c.children + SpacerNode(size = pad))
+                else -> ColumnNode(children = listOf(c, SpacerNode(size = pad)), grow = c.grow, show = c.show)
+            }
+        })
+        else -> root
+    }
+
+    /**
+     * The corner radius (dp) the list is cut off with at the bottom, following the panel's curve there,
+     * [inset] dp in from the panel's edge (concentric with it).
+     */
+    fun listCorner(panel: Panel, inset: Float): Float {
+        val side = min(panel.width, panel.height).toFloat()
+        val outer = when (panel.shape) {
+            WidgetShape.puffy -> side * 0.24f
+            WidgetShape.leaf -> side * LEAF_CORNERS[3]
+            WidgetShape.leafReverse -> side * LEAF_REVERSE_CORNERS[3]
+            WidgetShape.pebble -> side * 0.3f
+            else -> panel.radius.toFloat()
+        }
+        return max(4f, outer - inset)
+    }
+
     /** A pill's height for its width, like One UI's oval widgets. */
     const val PILL_RATIO = 0.32
 

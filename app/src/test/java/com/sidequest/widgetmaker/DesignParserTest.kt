@@ -175,16 +175,15 @@ class ShapesAndBlurTest {
     }
 
     @Test
-    fun roundShapesStretchOnlyALittle() {
-        // In a wide cell a circle takes One UI's height and stretches no more than 1.25:1, so it stays round-ish.
-        val p = com.sidequest.widgetmaker.spec.Shapes.panel(320, 160, design, com.sidequest.widgetmaker.spec.Look(), com.sidequest.widgetmaker.spec.WidgetShape.circle)
-        assertEquals(131, p.height)
-        assertEquals(164, p.width)
-        // In a tall One UI 2×2 it takes the rounded panel's box: the same height as the rounded widget beside it.
-        val rounded = com.sidequest.widgetmaker.spec.Shapes.panel(170, 260, design, com.sidequest.widgetmaker.spec.Look())
+    fun roundShapesKeepTheirShape() {
+        // Never stretched: as big as fits in the rounded panel's box. In a wide cell, as tall as the rounded panel.
+        val wide = com.sidequest.widgetmaker.spec.Shapes.panel(320, 160, design, com.sidequest.widgetmaker.spec.Look(), com.sidequest.widgetmaker.spec.WidgetShape.circle)
+        assertEquals(wide.width, wide.height)
+        assertEquals(com.sidequest.widgetmaker.spec.Shapes.panel(320, 160, design, com.sidequest.widgetmaker.spec.Look()).height, wide.height)
+        // In a tall One UI 2×2, as wide as the cell (as close to the rounded panel's height as a circle can get).
         val cookie = com.sidequest.widgetmaker.spec.Shapes.panel(170, 260, design, com.sidequest.widgetmaker.spec.Look(), com.sidequest.widgetmaker.spec.WidgetShape.cookie)
-        assertEquals(rounded.height, cookie.height)
-        assertEquals(rounded.width, cookie.width)
+        assertEquals(170, cookie.width)
+        assertEquals(170, cookie.height)
     }
 
     @Test

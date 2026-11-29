@@ -785,7 +785,7 @@ internal object StarterDesigns {
               {"type":"spacer","size":10,"show":{"minHeight":300,"maxWidth":299}},
               {"type":"row","verticalAlign":"center","grow":true,"children":[
                {"type":"art","size":72,"cornerRadius":36,"show":{"maxHeight":299}},
-               {"type":"art","size":72,"cornerRadius":36,"show":{"minWidth":300}},
+               {"type":"art","size":72,"cornerRadius":36,"show":{"minHeight":300,"minWidth":300}},
                {"type":"spacer","size":12},
                {"type":"column","grow":true,"children":[
                 {"type":"text","text":"{music.title}","size":17,"color":"$INK","weight":"medium","maxLines":1},

@@ -55,8 +55,9 @@ object ShapePainter {
                     addRoundRect(r, floatArrayOf(tl, tl, tr, tr, br, br, bl, bl), Path.Direction.CW)
                 }
                 WidgetShape.circle -> addOval(r, Path.Direction.CW)
-                WidgetShape.sideCircle -> sideCircle(this, r)
-                WidgetShape.gem -> gem(this, r)
+                // Built in a square, then stretched to the box like the other round shapes.
+                WidgetShape.sideCircle -> stretched(this, r) { p, sq -> sideCircle(p, sq) }
+                WidgetShape.gem -> stretched(this, r) { p, sq -> gem(p, sq) }
                 // Eight soft scallops; twelve small rays.
                 WidgetShape.softBurst -> polar(this, r, square = true) { t -> 0.9 + 0.1 * cos(8 * t) }
                 WidgetShape.sunny -> polar(this, r, square = true) { t -> 0.94 + 0.06 * cos(12 * t) }
@@ -119,8 +120,10 @@ object ShapePainter {
         val midX = (maxX + minX) / 2; val midY = (maxY + minY) / 2
         val side = min(r.width(), r.height()) / 2
         // A square shape scales evenly, so its leaves or petals stay the same size all round.
-        val a = if (square) side / max(spanX, spanY) else r.width() / 2 / spanX
-        val b = if (square) side / max(spanX, spanY) else r.height() / 2 / spanY
+        // A round shape stretches evenly to its box (it may be a little taller than wide, as One UI's widgets are),
+        // so its leaves or petals keep their proportions; others fill it each way.
+        val a = if (square) r.width() / 2 / max(spanX, spanY) else r.width() / 2 / spanX
+        val b = if (square) r.height() / 2 / max(spanX, spanY) else r.height() / 2 / spanY
         pts.forEachIndexed { i, (px, py) ->
             val x = r.centerX() + a * (px - midX); val y = r.centerY() + b * (py - midY)
             if (i == 0) path.moveTo(x.toFloat(), y.toFloat()) else path.lineTo(x.toFloat(), y.toFloat())
@@ -129,6 +132,15 @@ object ShapePainter {
     }
 
     /** Two circles, bottom left and top right, joined into one capsule slanting across the square. */
+    /** [build] drawn in the square at [r]'s middle, then stretched to fill [r]. */
+    private fun stretched(path: Path, r: RectF, build: (Path, RectF) -> Unit) {
+        val side = min(r.width(), r.height())
+        val square = RectF(r.centerX() - side / 2, r.centerY() - side / 2, r.centerX() + side / 2, r.centerY() + side / 2)
+        val shape = Path().also { build(it, square) }
+        shape.transform(android.graphics.Matrix().apply { setScale(r.width() / side, r.height() / side, r.centerX(), r.centerY()) })
+        path.addPath(shape)
+    }
+
     private fun sideCircle(path: Path, r: RectF) {
         val side = min(r.width(), r.height())
         val left = r.centerX() - side / 2; val top = r.centerY() - side / 2

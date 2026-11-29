@@ -198,7 +198,7 @@ fun DesignPreview(
                         // Sized to fit, as on the home screen (see Fitter).
                         val fitted = remember(design, panel, k, tokens) {
                             com.sidequest.widgetmaker.spec.Fitter.fit(
-                                root, (panel.width - 2 * panel.padH).toFloat(), (panel.height - panel.padTop - padBottom).toFloat(), k, tokens,
+                                root, panel.width - 2 * panel.padH * k, panel.height - (panel.padTop + padBottom) * k, k, tokens,
                                 measure = phoneText, fontScale = phoneText.fontScale, shows = fit::shows, outline = outline,
                             )
                         }

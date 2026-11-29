@@ -31,4 +31,18 @@ class PhoneText(context: Context) : Fitter.TextMeasure {
         paint.textSize = sizeSp * fontScale
         return paint.measureText(text)
     }
+
+    /**
+     * The phone's own line height (its font's, with the padding a widget's text keeps above and below), so a font
+     * taller than the usual one (Samsung's) leaves room for itself rather than squeezing what's beside it.
+     */
+    override fun height(sizeSp: Float, lines: Int): Float {
+        val paint = paints.getValue(Weight.normal)
+        paint.textSize = sizeSp
+        val m = paint.fontMetrics
+        val spacing = m.descent - m.ascent
+        if (spacing <= 0f) return super.height(sizeSp, lines)
+        // At least the usual estimate, so a font that reports itself small doesn't crowd its lines.
+        return maxOf(super.height(sizeSp, lines), (m.bottom - m.top) + (lines - 1) * spacing)
+    }
 }

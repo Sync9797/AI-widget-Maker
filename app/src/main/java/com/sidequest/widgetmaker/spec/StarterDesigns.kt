@@ -66,18 +66,19 @@ internal object StarterDesigns {
         val items = mutableListOf<String>()
         for (k in 0 until com.sidequest.widgetmaker.feeds.FeedParsers.AGENDA_DAYS) {
             val d = "calendar.d$k"
-            if (k > 0) items += """{"type":"column","show":{"ifSet":"{$d.num}"},"children":[{"type":"spacer","size":12},
+            // Every row has a set height, so the list knows exactly where each ends and shows only whole rows.
+            if (k > 0) items += """{"type":"column","height":46,"verticalAlign":"bottom","show":{"ifSet":"{$d.num}"},"children":[
                 {"type":"row","verticalAlign":"center","children":[
                  {"type":"text","text":"{$d.num}","size":24,"color":"$INK","weight":"light","maxLines":1},
                  {"type":"spacer","size":6},
                  {"type":"text","text":"{$d.month}","size":12,"color":"$SUB","weight":"bold","maxLines":1},
                  {"type":"text","text":" · {$d.label}","size":12,"color":"$SUB","maxLines":1,"grow":true}]}]}"""
-            items += """{"type":"column","show":{"ifSet":"{$d.none}"},"children":[{"type":"spacer","size":6},
+            items += """{"type":"column","height":24,"verticalAlign":"bottom","show":{"ifSet":"{$d.none}"},"children":[
                 {"type":"text","text":"{$d.none}","size":12,"color":"$SUB","maxLines":1}]}"""
             for (n in 1..com.sidequest.widgetmaker.feeds.FeedParsers.AGENDA_PER_DAY) {
                 val e = "$d.$n"
-                items += """{"type":"column","show":{"ifSet":"{$e}"},"children":[{"type":"spacer","size":6},
-                {"type":"row","verticalAlign":"center","background":"$TILE","cornerRadius":16,"padding":8,"tap":"{$e.link}","children":[
+                items += """{"type":"column","height":48,"verticalAlign":"bottom","show":{"ifSet":"{$e}"},"children":[
+                {"type":"row","height":42,"verticalAlign":"center","background":"$TILE","cornerRadius":16,"padding":8,"tap":"{$e.link}","children":[
                  {"type":"text","text":"{$e.time}","size":10,"color":"$INK","weight":"bold","maxLines":1,"chip":true,"tone":"${if (k == 0 && n == 1) "pop" else "strong"}"},
                  {"type":"spacer","size":6},
                  {"type":"text","text":"{$e}","size":13,"color":"$INK","weight":"bold","maxLines":1,"grow":true}]}]}"""

@@ -554,7 +554,7 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
     when (node) {
         // A scrolling list: the launcher scrolls it (a ListView underneath), one row per child.
         is ColumnNode -> if (node.scroll) androidx.glance.appwidget.lazy.LazyColumn(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone),
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height),
             horizontalAlignment = horizontal(node.align),
         ) {
             node.children.filter(fit::shows).forEach { child ->
@@ -564,7 +564,7 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
                 }
             }
         } else Column(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone),
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height),
             horizontalAlignment = horizontal(node.align),
             verticalAlignment = vertical(node.verticalAlign),
         ) {
@@ -578,7 +578,7 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
             // A row whose parts share out the space must span the width (launchers don't stretch rows themselves).
             modifier = container(
                 if (!node.grow && node.children.any { it.grow }) modifier.fillMaxWidth() else modifier,
-                paint, node.background, node.cornerRadius, node.padding, node.tone,
+                paint, node.background, node.cornerRadius, node.padding, node.tone, node.height,
             ),
             horizontalAlignment = horizontal(node.align),
             verticalAlignment = vertical(node.verticalAlign),
@@ -972,8 +972,9 @@ private fun spansWidth(node: Node): Boolean = when (node) {
 private fun container(
     modifier: GlanceModifier, paint: Paint, background: String?, radius: Int, padding: Int,
     tone: com.sidequest.widgetmaker.spec.Tone? = null,
+    height: Int = 0,
 ): GlanceModifier {
-    var m = modifier
+    var m = if (height > 0) modifier.height((height * paint.k).dp) else modifier
     if (background != null || tone != null) m = m.background(paint(Role.toned(Role.Container, tone), background ?: "#FF2F5C9E")).cornerRadius((radius * paint.k).dp)
     if (padding > 0) m = m.padding((padding * paint.k).dp)
     return m

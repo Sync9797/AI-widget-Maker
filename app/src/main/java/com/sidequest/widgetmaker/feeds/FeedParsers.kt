@@ -448,6 +448,9 @@ object FeedParsers {
 
     // ---- Your calendar (on the phone) ----
 
+    /** An event title on one line: line breaks (some calendars put notes after one) become spaces. */
+    private fun oneLine(title: String) = title.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim()
+
     /** Days in the scrolling agenda: today and the [AGENDA_DAYS] - 1 after it. */
     const val AGENDA_DAYS = 4
 
@@ -476,7 +479,7 @@ object FeedParsers {
             if (events.isEmpty()) out["$key.none"] = "No events"
             events.forEachIndexed { i, e ->
                 val n = "$key.${i + 1}"
-                out[n] = e.title.ifBlank { "(No title)" }
+                out[n] = oneLine(e.title).ifBlank { "(No title)" }
                 out["$n.time"] = when {
                     e.allDay -> "All day"
                     !e.start.isAfter(now) -> "Now"
@@ -517,7 +520,7 @@ object FeedParsers {
         out["calendar.days"] = busyDays.sorted().joinToString(",")
         var lastDay: LocalDate? = null
         upcoming.take(count).forEachIndexed { i, e ->
-            out["calendar.${i + 1}"] = e.title.ifBlank { "(No title)" }
+            out["calendar.${i + 1}"] = oneLine(e.title).ifBlank { "(No title)" }
             // For agendas grouped by day: the day's heading on its first event only.
             val day = if (e.allDay || !e.start.isBefore(now)) e.start.toLocalDate() else today
             val first = day != lastDay
@@ -554,7 +557,7 @@ object FeedParsers {
         agenda(upcoming, now).forEach { (k, v) -> out[k] = v }
         // Tomorrow's first event, for evening briefings.
         upcoming.firstOrNull { it.start.toLocalDate() == today.plusDays(1) }?.let { e ->
-            out["calendar.tomorrow"] = e.title.ifBlank { "(No title)" }
+            out["calendar.tomorrow"] = oneLine(e.title).ifBlank { "(No title)" }
             out["calendar.tomorrow.when"] = if (e.allDay) "All day" else e.start.toLocalTime().format(DateTimeFormatter.ofPattern("h:mm a", Locale.US)).replace(":00", "")
             if (e.id > 0) out["calendar.tomorrow.link"] = "calendar-event:${e.id}:${e.beginMs}:${e.endMs}"
             // For "in 14 hr" (worked out when the widget draws): timed events only.

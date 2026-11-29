@@ -213,7 +213,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
     }
     when (node) {
         is ColumnNode -> Column(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone)
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height)
                 .then(if (node.scroll) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             horizontalAlignment = when (node.align) {
                 HAlign.start -> Alignment.Start
@@ -227,7 +227,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
             },
         ) { node.children.filter(fit::shows).forEach { ColumnChild(it, tokens, paint.inside(node.tone), fit) } }
         is RowNode -> Row(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone),
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height),
             horizontalArrangement = when (node.align) {
                 HAlign.start -> Arrangement.Start
                 HAlign.center -> Arrangement.Center
@@ -543,8 +543,9 @@ private fun RowScope.RowChild(node: Node, tokens: Tokens, paint: PreviewPaint, f
 private fun container(
     modifier: Modifier, paint: PreviewPaint, background: String?, radius: Int, padding: Int,
     tone: com.sidequest.widgetmaker.spec.Tone? = null,
+    height: Int = 0,
 ): Modifier {
-    var m = modifier
+    var m = if (height > 0) modifier.height((height * paint.k).dp) else modifier
     if (background != null || tone != null) m = m.clip(RoundedCornerShape((radius * paint.k).dp)).background(paint(Role.toned(Role.Container, tone), background ?: "#FF2F5C9E"))
     if (padding > 0) m = m.padding((padding * paint.k).dp)
     return m

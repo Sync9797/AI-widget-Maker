@@ -784,7 +784,9 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
                     provider = ImageProvider(ArtCorners.round(cover, node.cornerRadius.toFloat() / node.size)),
                     contentDescription = null,
                     modifier = modifier.size((node.size * paint.k).dp),
-                    contentScale = ContentScale.Crop,
+                    // Already cut square and rounded: fit it, so a row a little short shows it a little smaller,
+                    // never squashed or cut flat at the top and bottom.
+                    contentScale = ContentScale.Fit,
                 )
             } else {
                 // No art: a music note on a soft tile the same size.

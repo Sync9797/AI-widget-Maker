@@ -65,8 +65,6 @@ class TapsTest {
             "Battery fill" to TapKind.battery,
             "Device batteries" to TapKind.battery,
             "Nearby traffic" to TapKind.commute,
-            "Claude" to null,
-            "Gemini" to null,
             "Device batteries (circles)" to TapKind.battery,
             "Month" to TapKind.calendar,
             "Today's date" to TapKind.calendar,

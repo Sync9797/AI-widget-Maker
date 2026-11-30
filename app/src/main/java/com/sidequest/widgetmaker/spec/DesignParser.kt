@@ -174,6 +174,8 @@ object DesignParser {
             show = sanitize(node.show),
             tap = node.tap?.take(80),
             series = node.series.take(60),
+            low = node.low?.take(60),
+            count = node.count.coerceIn(0, 60),
             height = node.height.coerceIn(20, 240),
             color = Colors.orDefault(node.color, "#FFD2542A"),
         )

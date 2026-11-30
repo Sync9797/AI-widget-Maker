@@ -110,7 +110,7 @@ Elements ("type" picks one; leave out any field to use its default):
 - progress can be a level meter: "segments":2-10 blocks that fill up, "vertical":true stacks them ("height" is then
    the meter's height); "vertical":true without segments is an upright capsule "height" tall that fills from the
    bottom, with "text" (like "{devices.1.num}") in a small pill at its top
-- chart can be "style":"ticks": fine bars like a sound meter ({weather.hours.temps} is the next 12 hours' temperatures)
+- chart can be "style":"range" (a high/low band, see the weather days) or "style":"ticks": fine bars like a sound meter ({weather.hours.temps} is the next 12 hours' temperatures)
 - text can be a "chip":true: a small pill behind it (dates like "03", times, tags)
 - a row can be "stretch":true (with "grow"): its parts are as tall as the row, so tiles side by side end on one line
 - "tone":"strong" or "tone":"pop" on text, clock, icon, progress, ring, row or column: Expressive emphasis. "strong"
@@ -144,7 +144,10 @@ Live data from the internet (refreshed every 15 to 60 minutes, as set in Setting
   {weather.event}: the same, but only when rain, snow or storms are coming (empty on a dry day): show it with
   "ifSet" and something else (like the high, low and {weather.feelsLike}) with "ifEmpty".
   Next hours, N = 1 to 5: {weather.hN.time} "3 PM" ({weather.hN.time24} "15:00"), {weather.hN.temp}, {weather.hN.icon}, {weather.hN.rain} "10%".
-  Next days, N = 1 to 3: {weather.dN.day} "Thu", {weather.dN.high}, {weather.dN.low}, {weather.dN.icon}.
+  Days, N = 0 (today, day "Today") to 6: {weather.dN.day} "Thu", {weather.dN.high}, {weather.dN.low},
+  {weather.dN.rain} "40%", {weather.dN.icon}. {weather.days.highs} and {weather.days.lows} (today first) make a
+  forecast chart: {"type":"chart","style":"range","series":"{weather.days.highs}","low":"{weather.days.lows}"},
+  under a row of equal "grow" day columns (one per day, d0 up) so each day lines up with its point.
   Show forecasts as a row of small columns (time, live icon, temp), only at bigger sizes.
 - Crypto, for each coin the user tracks (SYMBOL is like BTC): {crypto.SYMBOL.price} "$97,412",
   {crypto.SYMBOL.change} "+2.4%" (24 hours). Use trendOf on the change (and the price) text.

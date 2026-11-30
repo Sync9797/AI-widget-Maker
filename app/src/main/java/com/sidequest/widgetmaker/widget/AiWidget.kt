@@ -742,12 +742,15 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
         is TimerNode -> AndroidRemoteViews(remoteViews = timerViews(node, paint.styler, paint.k), modifier = modifier)
         is ChartNode -> {
             val density = context.resources.displayMetrics.density
-            val values = ChartArt.parse(tokens.fill(node.series))
+            val values = node.counted(ChartArt.parse(tokens.fill(node.series)))
             val w = (fit.width * density).toInt(); val h = (node.height * paint.k * density).toInt()
             Image(
                 provider = ImageProvider(
-                    if (node.style == "ticks") ChartArt.ticks(values, w, h, 2.4f * density, min = node.min, max = node.max)
-                    else ChartArt.line(values, w, h, 2.2f * density, node.min, node.max),
+                    when (node.style) {
+                        "ticks" -> ChartArt.ticks(values, w, h, 2.4f * density, min = node.min, max = node.max)
+                        "range" -> ChartArt.range(values, node.counted(ChartArt.parse(node.low?.let(tokens::fill))), w, h, 2.6f * density)
+                        else -> ChartArt.line(values, w, h, 2.2f * density, node.min, node.max)
+                    },
                 ),
                 contentDescription = null,
                 modifier = modifier.fillMaxWidth().height((node.height * paint.k).dp),

@@ -391,12 +391,22 @@ data class ChartNode(
     /** Fixed bottom and top of the scale (like 0 and 300 for stress); null fits the series. */
     val min: Int? = null,
     val max: Int? = null,
-    /** "line" (a line with a fading fill) or "ticks" (fine bars, like a sound meter). */
+    /**
+     * "line" (a line with a fading fill), "ticks" (fine bars, like a sound meter) or "range" (a band from [low] up
+     * to [series], like a forecast's daily highs and lows, each value centered in its own equal slot).
+     */
     val style: String = "line",
+    /** For "range": the lower line's series, like "{weather.days.lows}". */
+    val low: String? = null,
+    /** Only the first this many values (0: all), to match the day columns shown above the chart. */
+    val count: Int = 0,
     override val grow: Boolean = false,
     override val show: Show? = null,
     override val tap: String? = null,
-) : Node
+) : Node {
+    /** [values] cut to [count], when it's set. */
+    fun counted(values: List<Int>) = if (count > 0) values.take(count) else values
+}
 
 /**
  * A ruler of tick marks, like a thermometer: [value] marked in [color] on a scale from [min] to [max] (numbers or

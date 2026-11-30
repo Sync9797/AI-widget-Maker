@@ -125,7 +125,7 @@ class Feeds(private val context: Context) {
             .addQueryParameter("forecast_hours", "13")
             .addQueryParameter("daily", "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,sunrise,sunset")
             .addQueryParameter("timezone", "auto")
-            .addQueryParameter("forecast_days", "4")
+            .addQueryParameter("forecast_days", (FeedParsers.FORECAST_DAYS + 1).toString())
             .addQueryParameter("temperature_unit", if (s.fahrenheit) "fahrenheit" else "celsius")
             .addQueryParameter("wind_speed_unit", if (s.fahrenheit) "mph" else "kmh")
             .build()

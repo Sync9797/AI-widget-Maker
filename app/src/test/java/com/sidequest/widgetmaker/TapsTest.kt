@@ -54,6 +54,7 @@ class TapsTest {
         val expected = mapOf(
             "Big clock" to TapKind.clock,
             "Stacked clock" to TapKind.clock,
+            "Weather pill" to TapKind.weather,
             "Weather gauge" to TapKind.weather,
             "Clock and weather" to TapKind.weather,
             "Weather forecast" to TapKind.weather,

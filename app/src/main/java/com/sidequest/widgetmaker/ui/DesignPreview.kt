@@ -391,11 +391,15 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
         )
         is ChartNode -> {
             val density = LocalContext.current.resources.displayMetrics.density
-            val values = ChartArt.parse(tokens.fill(node.series))
-            val bmp = remember(values, fit.width, node.height, paint.k, node.style) {
+            val values = node.counted(ChartArt.parse(tokens.fill(node.series)))
+            val lows = node.counted(ChartArt.parse(node.low?.let(tokens::fill)))
+            val bmp = remember(values, lows, fit.width, node.height, paint.k, node.style) {
                 val w = (fit.width * density).toInt(); val h = (node.height * paint.k * density).toInt()
-                (if (node.style == "ticks") ChartArt.ticks(values, w, h, 2.4f * density, min = node.min, max = node.max)
-                else ChartArt.line(values, w, h, 2.2f * density, node.min, node.max)).asImageBitmap()
+                when (node.style) {
+                    "ticks" -> ChartArt.ticks(values, w, h, 2.4f * density, min = node.min, max = node.max)
+                    "range" -> ChartArt.range(values, lows, w, h, 2.6f * density)
+                    else -> ChartArt.line(values, w, h, 2.2f * density, node.min, node.max)
+                }.asImageBitmap()
             }
             Image(bmp, null, modifier.fillMaxWidth().height((node.height * paint.k).dp), contentScale = ContentScale.FillBounds,
                 colorFilter = ColorFilter.tint(paint(Role.Accent, node.color)))

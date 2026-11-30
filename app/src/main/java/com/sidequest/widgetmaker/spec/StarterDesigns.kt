@@ -46,6 +46,56 @@ internal object StarterDesigns {
          {"type":"text","text":"  {weather.d$n.high}","size":13,"color":"$INK","weight":"bold"},
          {"type":"text","text":"  {weather.d$n.low}","size":13,"color":"$SUB"}]}"""
 
+    /** Today's weather and the next hours or days as the smaller forecast widgets show it, when [show] fits. */
+    private fun forecastNow(show: String) =
+        """            {"type":"column","children":[
+             {"type":"row","grow":true,"children":[
+              {"type":"column","grow":true,"children":[
+               {"type":"row","show":{"minHeight":150},"children":[
+                {"type":"spacer","grow":true},
+                {"type":"icon","name":"weather","size":56,"color":"$POP"},
+                {"type":"spacer","size":20,"show":{"minWidth":250}}]},
+               {"type":"spacer","grow":true},
+               {"type":"text","text":"{weather.temp}","size":32,"color":"$INK","weight":"light","maxLines":1},
+               {"type":"text","text":"{weather.event}","size":12,"color":"$INK","maxLines":1,"show":{"minHeight":100,"ifSet":"{weather.event}"}},
+               {"type":"text","text":"↑{weather.high} / ↓{weather.low} · Feels {weather.feelsLike}","size":12,"color":"$INK","maxLines":1,"show":{"minHeight":100,"ifEmpty":"{weather.event}"}},
+               {"type":"row","show":{"minHeight":120},"children":[
+                {"type":"icon","name":"pin","size":12,"color":"$SUB"},
+                {"type":"text","text":" {weather.place}","size":12,"color":"$SUB","maxLines":1}]},
+               {"type":"scale","value":"{weather.temp}","min":"{weather.low}","max":"{weather.high}","vertical":false,"ticks":25,"color":"$POP","tickColor":"$SUB","show":{"minHeight":190,"maxWidth":249}}]},
+              {"type":"spacer","size":16,"show":{"minWidth":250}},
+              {"type":"column","grow":true,"show":{"minWidth":250},"verticalAlign":"center","children":[
+               ${gapped((1..4).map { n -> """
+               {"type":"row","verticalAlign":"center","background":"$TILE","cornerRadius":14,"padding":6,${if (n > 2) "\"show\":{\"minHeight\":140}," else ""}"children":[
+                {"type":"text","text":"{weather.h$n.time}","size":12,"color":"$SUB","grow":true,"maxLines":1},
+                {"type":"icon","name":"umbrella","size":11,"color":"$SUB"},
+                {"type":"text","text":" {weather.h$n.rain}","size":12,"color":"$SUB","grow":true,"maxLines":1},
+                {"type":"icon","name":"sun","live":"{weather.h$n.icon}","size":16,"color":"$POP"},
+                {"type":"text","text":"{weather.h$n.temp}","size":13,"color":"$INK","weight":"bold","align":"end","grow":true}]}""" }, 4)}]}]},
+             {"type":"column","show":{"minHeight":300},"children":[
+              {"type":"spacer","size":10},
+              {"type":"chart","series":"{weather.hours.temps}","style":"ticks","height":34,"color":"$STRONG"},
+              {"type":"spacer","size":8},
+              ${gapped((1..3).map(::dayTile))}]},
+             {"type":"row","show":{"minHeight":380},"children":[
+              {"type":"spacer","size":8},
+              ${statTile("{weather.feelsLike}", "Feels like")},{"type":"spacer","size":6},
+              ${statTile("{weather.wind}", "Wind")},{"type":"spacer","size":6},
+              ${statTile("{weather.rain}", "Rain")}]}]}""".replaceFirst("{\"type\":\"column\",\"children\":[", "{\"type\":\"column\",\"grow\":true,\"show\":$show,\"children\":[")
+
+    /** Forecast day [n]'s name, icon and high, over its point on the chart (days past 4 only on wide widgets). */
+    private fun forecastDayTop(n: Int) = """
+        {"type":"column","align":"center","grow":true,${if (n > 4) "\"show\":{\"minWidth\":420}," else ""}"children":[
+         {"type":"text","text":"{weather.d$n.day}","size":11,"color":"$SUB","weight":"bold","align":"center","maxLines":1},
+         {"type":"icon","name":"sun","live":"{weather.d$n.icon}","size":20,"color":"$POP"},
+         {"type":"text","text":"{weather.d$n.high}","size":13,"color":"$INK","weight":"bold","align":"center","maxLines":1}]}"""
+
+    /** Forecast day [n]'s low and rain chance, under its point on the chart. */
+    private fun forecastDayBottom(n: Int) = """
+        {"type":"column","align":"center","grow":true,${if (n > 4) "\"show\":{\"minWidth\":420}," else ""}"children":[
+         {"type":"text","text":"{weather.d$n.low}","size":12,"color":"$SUB","align":"center","maxLines":1},
+         {"type":"text","text":"{weather.d$n.rain}","size":10,"color":"$POP","weight":"bold","align":"center","maxLines":1}]}"""
+
     /**
      * Upcoming event [n] as a tile: its time in a chip (the first in the pop color), the title and its day. It opens
      * the event. [minHeight] hides it on small widgets.
@@ -411,6 +461,25 @@ internal object StarterDesigns {
 
         // Weather
         Triple(
+            "Weather pill", "Now and its sky on a slanted pill.",
+            hero("Weather pill", "sideCircle", 8, """
+            {"type":"column","verticalAlign":"center","tap":"weather","children":[
+             {"type":"row","align":"center","verticalAlign":"center","show":{"maxHeight":129},"children":[
+              {"type":"icon","name":"weather","size":22,"color":"$POP"},
+              {"type":"spacer","size":4},
+              {"type":"text","text":"{weather.temp}","size":20,"color":"$LIGHT","weight":"light","maxLines":1}]},
+             {"type":"column","show":{"minHeight":130},"children":[
+              {"type":"row","children":[
+               {"type":"spacer","grow":true},
+               {"type":"text","text":"{weather.temp}","size":44,"color":"$LIGHT","weight":"light","maxLines":1},
+               {"type":"spacer","size":10}]},
+              {"type":"row","verticalAlign":"center","children":[
+               {"type":"spacer","size":10},
+               {"type":"icon","name":"weather","size":52,"color":"$POP"},
+               {"type":"spacer","grow":true}]},
+              {"type":"text","text":"{weather.condition}","size":12,"color":"$LSUB","align":"center","maxLines":1,"show":{"minHeight":250}}]}]}"""),
+        ),
+        Triple(
             "Weather gauge", "Now on a gauge from today's low to high.",
             card("Weather gauge", 16, """
             {"type":"column","tap":"weather","children":[
@@ -459,39 +528,30 @@ internal object StarterDesigns {
             "Weather forecast", "Now, rain on the way and the days ahead.",
             card("Weather forecast", 16, """
             {"type":"column","children":[
-             {"type":"row","grow":true,"children":[
-              {"type":"column","grow":true,"children":[
-               {"type":"row","show":{"minHeight":150},"children":[
-                {"type":"spacer","grow":true},
-                {"type":"icon","name":"weather","size":56,"color":"$POP"},
-                {"type":"spacer","size":20,"show":{"minWidth":250}}]},
-               {"type":"spacer","grow":true},
-               {"type":"text","text":"{weather.temp}","size":32,"color":"$INK","weight":"light","maxLines":1},
-               {"type":"text","text":"{weather.event}","size":12,"color":"$INK","maxLines":1,"show":{"minHeight":100,"ifSet":"{weather.event}"}},
-               {"type":"text","text":"↑{weather.high} / ↓{weather.low} · Feels {weather.feelsLike}","size":12,"color":"$INK","maxLines":1,"show":{"minHeight":100,"ifEmpty":"{weather.event}"}},
-               {"type":"row","show":{"minHeight":120},"children":[
-                {"type":"icon","name":"pin","size":12,"color":"$SUB"},
-                {"type":"text","text":" {weather.place}","size":12,"color":"$SUB","maxLines":1}]},
-               {"type":"scale","value":"{weather.temp}","min":"{weather.low}","max":"{weather.high}","vertical":false,"ticks":25,"color":"$POP","tickColor":"$SUB","show":{"minHeight":190,"maxWidth":249}}]},
-              {"type":"spacer","size":16,"show":{"minWidth":250}},
-              {"type":"column","grow":true,"show":{"minWidth":250},"verticalAlign":"center","children":[
-               ${gapped((1..4).map { n -> """
-               {"type":"row","verticalAlign":"center","background":"$TILE","cornerRadius":14,"padding":6,${if (n > 2) "\"show\":{\"minHeight\":140}," else ""}"children":[
-                {"type":"text","text":"{weather.h$n.time}","size":12,"color":"$SUB","grow":true,"maxLines":1},
-                {"type":"icon","name":"umbrella","size":11,"color":"$SUB"},
-                {"type":"text","text":" {weather.h$n.rain}","size":12,"color":"$SUB","grow":true,"maxLines":1},
-                {"type":"icon","name":"sun","live":"{weather.h$n.icon}","size":16,"color":"$POP"},
-                {"type":"text","text":"{weather.h$n.temp}","size":13,"color":"$INK","weight":"bold","align":"end","grow":true}]}""" }, 4)}]}]},
-             {"type":"column","show":{"minHeight":300},"children":[
-              {"type":"spacer","size":10},
-              {"type":"chart","series":"{weather.hours.temps}","style":"ticks","height":34,"color":"$STRONG"},
-              {"type":"spacer","size":8},
-              ${gapped((1..3).map(::dayTile))}]},
-             {"type":"row","show":{"minHeight":380},"children":[
-              {"type":"spacer","size":8},
-              ${statTile("{weather.feelsLike}", "Feels like")},{"type":"spacer","size":6},
-              ${statTile("{weather.wind}", "Wind")},{"type":"spacer","size":6},
-              ${statTile("{weather.rain}", "Rain")}]}]}"""),
+             ${forecastNow("{\"maxWidth\":249}")},
+             ${forecastNow("{\"minWidth\":250,\"maxHeight\":189}")},
+             {"type":"column","grow":true,"show":{"minWidth":250,"minHeight":190},"children":[
+              {"type":"row","grow":true,"verticalAlign":"center","children":[
+               {"type":"column","children":[
+                {"type":"icon","name":"weather","size":40,"color":"$POP"},
+                {"type":"spacer","size":4},
+                {"type":"text","text":"{weather.temp}","size":40,"color":"$INK","weight":"light","maxLines":1},
+                {"type":"text","text":"{weather.condition}","size":13,"color":"$INK","maxLines":1},
+                {"type":"text","text":"↑{weather.high} ↓{weather.low}","size":12,"color":"$SUB","maxLines":1},
+                {"type":"row","children":[
+                 {"type":"icon","name":"pin","size":12,"color":"$SUB"},
+                 {"type":"text","text":" {weather.place}","size":12,"color":"$SUB","maxLines":1}]}]},
+               {"type":"spacer","size":14},
+               {"type":"column","grow":true,"children":[
+                {"type":"row","children":[${(0..6).joinToString(",") { forecastDayTop(it) }}]},
+                {"type":"spacer","size":4},
+                {"type":"chart","style":"range","series":"{weather.days.highs}","low":"{weather.days.lows}","count":5,"height":56,"color":"$STRONG","show":{"maxWidth":419}},
+                {"type":"chart","style":"range","series":"{weather.days.highs}","low":"{weather.days.lows}","count":7,"height":56,"color":"$STRONG","show":{"minWidth":420}},
+                {"type":"spacer","size":4},
+                {"type":"row","children":[${(0..6).joinToString(",") { forecastDayBottom(it) }}]}]}]},
+              {"type":"text","text":"{weather.event}","size":12,"color":"$INK","maxLines":1,"show":{"minHeight":250,"ifSet":"{weather.event}"}},
+              {"type":"row","show":{"minHeight":330},"children":[
+               ${gapped((1..5).map(::hourPill))}]}]}]}"""),
         ),
 
         // Calendar

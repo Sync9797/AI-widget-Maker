@@ -52,6 +52,44 @@ object ChartArt {
     }
 
     /**
+     * A band from [lows] up to [highs], like a forecast's days: each day centered in its own equal slot (so it sits
+     * under a row of equal day columns), the high line solid, the low line fainter, the band between them faint.
+     * White, to tint.
+     */
+    fun range(highs: List<Int>, lows: List<Int>, w: Int, h: Int, strokePx: Float): Bitmap {
+        val out = Bitmap.createBitmap(w.coerceAtLeast(8), h.coerceAtLeast(8), Bitmap.Config.ARGB_8888)
+        val n = minOf(highs.size, lows.size)
+        if (n < 2) return out
+        val lo = (0 until n).minOf { minOf(highs[it], lows[it]) }
+        val hi = maxOf((0 until n).maxOf { maxOf(highs[it], lows[it]) }, lo + 1)
+        val pad = strokePx * 1.5f
+        fun x(i: Int) = out.width * (i + 0.5f) / n
+        fun y(v: Int) = pad + (out.height - 2 * pad) * (1f - (v - lo).toFloat() / (hi - lo))
+        fun through(values: List<Int>) = Path().apply {
+            moveTo(x(0), y(values[0]))
+            for (i in 1 until n) lineTo(x(i), y(values[i]))
+        }
+        val top = through(highs)
+        val bottom = through(lows)
+        val band = Path(top).apply {
+            for (i in n - 1 downTo 0) lineTo(x(i), y(lows[i]))
+            close()
+        }
+        val canvas = Canvas(out)
+        canvas.drawPath(band, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38FFFFFF })
+        fun stroke(alpha: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = (alpha shl 24) or 0xFFFFFF
+            style = Paint.Style.STROKE
+            strokeWidth = strokePx
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawPath(bottom, stroke(0x8C))
+        canvas.drawPath(top, stroke(0xFF))
+        return out
+    }
+
+    /**
      * Fine bars, one per value (spread out to about [bars] when there are fewer, by stepping between them),
      * rising from a baseline: a sound-meter style chart, white, to tint.
      */

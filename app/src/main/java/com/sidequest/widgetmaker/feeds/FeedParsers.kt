@@ -69,7 +69,8 @@ object FeedParsers {
 
     /**
      * The next hours (weather.h1 to h5: time, temp, icon) and the next days
-     * (weather.d1 to d3: day, high, low, icon), for bigger widgets.
+     * (weather.d1 to d6: day, high, low, rain chance, icon; d0 is today), for bigger widgets, and the days' highs and
+     * lows as series for a forecast chart (weather.days.highs and .lows, today first).
      */
     private fun forecast(root: JsonObject): Map<String, String> {
         val out = mutableMapOf<String, String>()
@@ -98,16 +99,29 @@ object FeedParsers {
         }
         val daily = root["daily"].obj()
         val dates = (daily["time"] as? JsonArray)?.mapNotNull { it.str() }.orEmpty()
-        for (i in 1..3) {
+        val highs = daily["temperature_2m_max"] as? JsonArray
+        val lows = daily["temperature_2m_min"] as? JsonArray
+        for (i in 0..FORECAST_DAYS) {
             val date = dates.getOrNull(i)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: break
-            out["weather.d$i.day"] = date.format(DateTimeFormatter.ofPattern("EEE", Locale.US))
-            out["weather.d$i.high"] = degrees((daily["temperature_2m_max"] as? JsonArray)?.at(i))
-            out["weather.d$i.low"] = degrees((daily["temperature_2m_min"] as? JsonArray)?.at(i))
+            out["weather.d$i.day"] = if (i == 0) "Today" else date.format(DateTimeFormatter.ofPattern("EEE", Locale.US))
+            out["weather.d$i.high"] = degrees(highs?.at(i))
+            out["weather.d$i.low"] = degrees(lows?.at(i))
+            out["weather.d$i.rain"] = (daily["precipitation_probability_max"] as? JsonArray)?.at(i)?.roundToInt()?.let { "$it%" } ?: "--"
             out["weather.d$i.icon"] = weatherIcon((daily["weather_code"] as? JsonArray)?.at(i)?.roundToInt() ?: 0, true)
             out["weather.d$i.mc"] = meteocon((daily["weather_code"] as? JsonArray)?.at(i)?.roundToInt() ?: 0, true)
         }
+        // Only days with both a high and a low, so the two lines stay in step.
+        val ranges = (0..FORECAST_DAYS).map { highs?.at(it)?.roundToInt() to lows?.at(it)?.roundToInt() }
+            .takeWhile { (h, l) -> h != null && l != null }
+        if (ranges.size > 1) {
+            out["weather.days.highs"] = ranges.joinToString(",") { it.first.toString() }
+            out["weather.days.lows"] = ranges.joinToString(",") { it.second.toString() }
+        }
         return out
     }
+
+    /** How many days ahead the forecast tokens reach (the request asks for one more, today). */
+    const val FORECAST_DAYS = 6
 
     /**
      * A line about the next 12 hours, like a weather app's: "Rain possible

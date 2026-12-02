@@ -112,13 +112,16 @@ data class Show(
     val family: List<String>? = null,
     /** Only at these sizes ("tiny", "row", "square", "tall", "wide", "large"; see [SizeClass]); null at all of them. */
     val size: List<String>? = null,
+    /** Only when at least one of these rules fits too (an "or": cards at any size, or any shape at 4×4). */
+    val anyOf: List<Show>? = null,
 ) {
-    fun fits(width: Int, height: Int, family: ShapeFamily = ShapeFamily.card) =
+    fun fits(width: Int, height: Int, family: ShapeFamily = ShapeFamily.card): Boolean =
         width >= minWidth && height >= minHeight &&
             (maxWidth == 0 || width <= maxWidth) && (maxHeight == 0 || height <= maxHeight) &&
             (round == null || round == (family == ShapeFamily.round)) &&
             (this.family == null || family.name in this.family) &&
-            (size == null || SizeClass.of(width, height).name in size)
+            (size == null || SizeClass.of(width, height).name in size) &&
+            (anyOf == null || anyOf.any { it.fits(width, height, family) })
 
     fun has(tokens: Tokens?): Boolean {
         tokens ?: return true

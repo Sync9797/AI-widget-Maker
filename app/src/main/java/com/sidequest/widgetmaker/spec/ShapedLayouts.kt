@@ -167,6 +167,12 @@ internal object ShapedLayouts {
         )),
     )
 
+    /**
+     * Designs whose own layout stays at 4×4 on every shape, round ones too (a full list reads better there than one
+     * item at a time); below that, round shapes get their round layout.
+     */
+    private val OWN_AT_LARGE = setOf("Upcoming events")
+
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Whether [title] has layouts of its own for some shapes. */
@@ -184,8 +190,23 @@ internal object ShapedLayouts {
             if (roundLayout == null) add("round")
             if (pillLayout == null) add("pill")
         }
+        val ownAtLarge = title in OWN_AT_LARGE
+        fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
         fun withShow(node: JsonObject, families: List<String>, grow: Boolean): JsonObject {
-            val show = (node["show"] as? JsonObject).orEmpty() + ("family" to JsonArray(families.map(::JsonPrimitive)))
+            val rule: Map<String, kotlinx.serialization.json.JsonElement> = when {
+                // Its own layout: on its families at any size, or on any shape at 4×4.
+                ownAtLarge && families == own -> mapOf("anyOf" to JsonArray(listOf(
+                    JsonObject(mapOf("family" to strings(families))),
+                    JsonObject(mapOf("size" to strings(listOf(SizeClass.large.name)))),
+                )))
+                // The round layout: below 4×4 only.
+                ownAtLarge && families == listOf("round") -> mapOf(
+                    "family" to strings(families),
+                    "size" to strings(SizeClass.entries.filter { it != SizeClass.large }.map { it.name }),
+                )
+                else -> mapOf("family" to strings(families))
+            }
+            val show = (node["show"] as? JsonObject).orEmpty() + rule
             val shown = node + ("show" to JsonObject(show))
             return JsonObject(if (grow) shown + ("grow" to JsonPrimitive(true)) else shown)
         }

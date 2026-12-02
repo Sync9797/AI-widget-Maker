@@ -109,4 +109,26 @@ class LayoutEngineTest {
             assertTrue(title, root.children.none { visible(it, 170, 194, family = ShapeFamily.card) && visible(it, 170, 194, family = ShapeFamily.round) })
         }
     }
+
+    @Test
+    fun upcomingEventsKeepsItsListAt4x4OnEveryShape() {
+        val root = com.sidequest.widgetmaker.spec.Starters.all.first { it.title == "Upcoming events" }.design.root as com.sidequest.widgetmaker.spec.ColumnNode
+        fun scrolls(n: com.sidequest.widgetmaker.spec.Node, w: Int, h: Int, f: ShapeFamily): Boolean = visible(n, w, h, family = f) && when (n) {
+            is com.sidequest.widgetmaker.spec.ColumnNode -> n.scroll || n.children.any { scrolls(it, w, h, f) }
+            is com.sidequest.widgetmaker.spec.RowNode -> n.children.any { scrolls(it, w, h, f) }
+            else -> false
+        }
+        fun slides(n: com.sidequest.widgetmaker.spec.Node, w: Int, h: Int, f: ShapeFamily): Boolean = visible(n, w, h, family = f) && when (n) {
+            is com.sidequest.widgetmaker.spec.ColumnNode -> n.cycle > 0 || n.children.any { slides(it, w, h, f) }
+            is com.sidequest.widgetmaker.spec.RowNode -> n.children.any { slides(it, w, h, f) }
+            else -> false
+        }
+        // 4×4: the scrolling list, round shape or not.
+        assertTrue(scrolls(root, 290, 320, ShapeFamily.round))
+        assertTrue(!slides(root, 290, 320, ShapeFamily.round))
+        assertTrue(scrolls(root, 290, 320, ShapeFamily.card))
+        // Smaller and round: one event at a time, sliding.
+        assertTrue(slides(root, 170, 194, ShapeFamily.round))
+        assertTrue(!scrolls(root, 170, 194, ShapeFamily.round))
+    }
 }

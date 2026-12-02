@@ -79,6 +79,8 @@ object DesignParser {
             round = it.round,
             family = it.family?.filter { f -> ShapeFamily.entries.any { e -> e.name == f } }?.take(4)?.ifEmpty { null },
             size = it.size?.filter { f -> SizeClass.entries.any { e -> e.name == f } }?.take(6)?.ifEmpty { null },
+            // One level of "or" only, a few rules at most.
+            anyOf = it.anyOf?.take(4)?.mapNotNull { rule -> sanitize(rule.copy(anyOf = null)) }?.ifEmpty { null },
         )
     }
 

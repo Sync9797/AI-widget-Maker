@@ -92,4 +92,21 @@ class LayoutEngineTest {
         val card = Panel(170, 194, WidgetShape.rounded, 24, 14, 14, 14)
         assertEquals(card, ShapeOutline.safe(card))
     }
+
+    @Test
+    fun readyMadeWidgetsGetARoundLayoutThatSlides() {
+        fun cycles(n: com.sidequest.widgetmaker.spec.Node, family: ShapeFamily): Boolean = visible(n, 170, 194, family = family) && when (n) {
+            is com.sidequest.widgetmaker.spec.ColumnNode -> n.cycle > 0 || n.children.any { cycles(it, family) }
+            is com.sidequest.widgetmaker.spec.RowNode -> n.children.any { cycles(it, family) }
+            else -> false
+        }
+        for (title in listOf("Daily briefing", "Briefing list", "Countdown", "Upcoming events", "Clock and weather", "Weather forecast")) {
+            val root = com.sidequest.widgetmaker.spec.Starters.all.first { it.title == title }.design.root as com.sidequest.widgetmaker.spec.ColumnNode
+            // On a round shape only the round layout shows, and its pages slide; on a card, the card layout as before.
+            assertEquals(title, 1, root.children.count { visible(it, 170, 194, family = ShapeFamily.round) })
+            assertTrue(title, cycles(root, ShapeFamily.round))
+            assertTrue(title, root.children.count { visible(it, 170, 194, family = ShapeFamily.card) } >= 1)
+            assertTrue(title, root.children.none { visible(it, 170, 194, family = ShapeFamily.card) && visible(it, 170, 194, family = ShapeFamily.round) })
+        }
+    }
 }

@@ -29,6 +29,8 @@ data class FeedSettings(
     val tomtomKey: String = "",
     val home: Place? = null,
     val work: Place? = null,
+    /** Traffic from where the phone is: home to work when you're home, else from where you are to home. */
+    val followLocation: Boolean = false,
 
     /** News search; blank means news about your town. */
     val newsTopic: String = "",
@@ -61,7 +63,7 @@ data class FeedSettings(
 ) {
     val weatherReady get() = place != null
     val cryptoReady get() = coins.isNotEmpty()
-    val trafficReady get() = tomtomKey.isNotBlank() && home != null && work != null
+    val trafficReady get() = tomtomKey.isNotBlank() && home != null && (work != null || followLocation)
     val newsReady get() = place != null || newsTopic.isNotBlank()
     val eventsReady get() = place != null
     val calendarReady get() = calendar
@@ -71,7 +73,7 @@ data class FeedSettings(
     fun summary(): String = listOf(
         "weather" to if (weatherReady) "set up for ${place!!.name}" else "not set up",
         "crypto" to if (cryptoReady) "set up for ${coins.joinToString(", ")}" else "not set up",
-        "traffic" to if (trafficReady) "set up (home to work)" else "not set up",
+        "traffic" to if (!trafficReady) "not set up" else if (followLocation) "set up (from where the phone is: to work when home, else home)" else "set up (home to work)",
         "news" to if (newsReady) "set up (${newsTopic.ifBlank { place!!.name }})" else "not set up",
         "events" to when {
             !eventsReady -> "not set up"

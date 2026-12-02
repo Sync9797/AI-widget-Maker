@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Optional: your upcoming calendar events, for "up next" widgets. Asked for only when you turn it on. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Traffic that follows you: where the phone is, read once a refresh (every 15 to 60 minutes). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- Optional: battery levels of connected Bluetooth devices (earbuds, watches), asked when you turn it on. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

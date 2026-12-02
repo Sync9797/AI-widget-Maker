@@ -61,12 +61,16 @@ class Feeds(private val context: Context) {
     suspend fun refresh(only: Set<String>? = null): FeedSnapshot = withContext(Dispatchers.IO) {
         val s = settings
         val previous = snapshot()
+        // Where the phone is, for traffic that follows you: read once a refresh, as cheaply as can be.
+        val here = if (s.followLocation && s.trafficReady && (only == null || "traffic" in only || "map" in only)) {
+            runCatching { Here.where(context, maxAgeMillis = s.refreshMinutes * 60_000L) }.getOrNull()
+        } else null
         coroutineScope {
             val jobs = listOfNotNull(
                 if (s.weatherReady) "weather" to async { runCatching { weather(s) } } else null,
                 if (s.cryptoReady) "crypto" to async { runCatching { crypto(s) } } else null,
-                if (s.trafficReady) "traffic" to async { runCatching { traffic(s) } } else null,
-                if (TrafficMap.ready(s)) "map" to async { runCatching { TrafficMap.refresh(context, s, http) } } else null,
+                if (s.trafficReady) "traffic" to async { runCatching { traffic(s, here) } } else null,
+                if (TrafficMap.ready(s)) "map" to async { runCatching { TrafficMap.refresh(context, s, http, here) } } else null,
                 if (s.newsReady) "news" to async { runCatching { news(s) } } else null,
                 if (s.eventsReady) "events" to async { runCatching { events(s) } } else null,
                 if (s.calendarReady) "calendar" to async { runCatching { calendar() } } else null,
@@ -148,10 +152,10 @@ class Feeds(private val context: Context) {
         return FeedParsers.crypto(get(url), ids, s.currency.lowercase())
     }
 
-    private fun traffic(s: FeedSettings): Map<String, String> {
-        // Mornings: the trip to work. From noon: the trip home.
-        val toWork = LocalTime.now().hour < 12
-        val (from, to) = if (toWork) s.home!! to s.work!! else s.work!! to s.home!!
+    private fun traffic(s: FeedSettings, here: Place?): Map<String, String> {
+        // From where you are when that's known (to work when home, else home); else by the time of day.
+        val trip = Trips.plan(here, s.home, s.work, LocalTime.now().hour) ?: return emptyMap()
+        val (from, to) = trip.from to trip.to
         val url = HttpUrl.Builder().scheme("https").host("api.tomtom.com")
             .addPathSegments("routing/1/calculateRoute")
             .addPathSegment("${from.lat},${from.lon}:${to.lat},${to.lon}")
@@ -160,7 +164,7 @@ class Feeds(private val context: Context) {
             .addQueryParameter("traffic", "true")
             .addQueryParameter("travelMode", "car")
             .build()
-        return FeedParsers.traffic(get(url), toWork, miles = s.fahrenheit)
+        return FeedParsers.traffic(get(url), trip.label, miles = s.fahrenheit)
     }
 
     private fun news(s: FeedSettings): Map<String, String> {

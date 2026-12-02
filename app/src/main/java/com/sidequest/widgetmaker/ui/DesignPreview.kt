@@ -39,6 +39,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -227,7 +228,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
     }
     when (node) {
         is ColumnNode -> if (node.cycle > 0) CyclePages(node, tokens, paint, fit, modifier) else Column(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd)
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd, node.shape)
                 .then(if (node.scroll) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             horizontalAlignment = when (node.align) {
                 HAlign.start -> Alignment.Start
@@ -241,7 +242,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
             },
         ) { node.children.filter(fit::shows).forEach { ColumnChild(it, tokens, paint.inside(node.tone), fit) } }
         is RowNode -> Row(
-            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd, node.shape),
             horizontalArrangement = when (node.align) {
                 HAlign.start -> Arrangement.Start
                 HAlign.center -> Arrangement.Center
@@ -265,7 +266,8 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
             color = textColor(node, tokens).let { (role, c) -> if (node.highlight) Color(com.sidequest.widgetmaker.spec.Styler.contrast(paint(role, c).toArgb())) else paint(role, c) },
             fontSize = (node.size * paint.k).sp,
             lineHeight = (node.size * paint.k * 1.2f).sp,
-            fontWeight = weight(node.weight),
+            fontWeight = if (com.sidequest.widgetmaker.spec.Display.applies(node)) null else weight(node.weight),
+            fontFamily = if (com.sidequest.widgetmaker.spec.Display.applies(node)) DISPLAY_FONT else null,
             textAlign = when (node.align) {
                 HAlign.start -> TextAlign.Start
                 HAlign.center -> TextAlign.Center
@@ -564,11 +566,13 @@ private fun container(
     height: Int = 0,
     indentStart: Int = 0,
     indentEnd: Int = 0,
+    shape: com.sidequest.widgetmaker.spec.WidgetShape? = null,
 ): Modifier {
     var m = if (height > 0) modifier.height((height * paint.k).dp) else modifier
     // Indents sit outside the background, as clear room at the start and end.
     if (indentStart > 0 || indentEnd > 0) m = m.padding(start = (indentStart * paint.k).dp, end = (indentEnd * paint.k).dp)
-    if (background != null || tone != null) m = m.clip(RoundedCornerShape((radius * paint.k).dp)).background(paint(Role.toned(Role.Container, tone), background ?: "#FF2F5C9E"))
+    if (background != null || tone != null) m = m.clip(if (shape != null) BadgeShape(shape) else RoundedCornerShape((radius * paint.k).dp))
+        .background(paint(Role.toned(Role.Container, tone), background ?: "#FF2F5C9E"))
     if (padding > 0) m = m.padding((padding * paint.k).dp)
     return m
 }
@@ -622,5 +626,16 @@ private fun CyclePages(node: ColumnNode, tokens: Tokens, paint: PreviewPaint, fi
             },
         ) { PreviewNode(pages[i], tokens, paint.inside(node.tone), fit, Modifier) }
     }
+}
+
+/** The playful display face big numbers use (as on the home screen, where it's drawn as a picture). */
+private val DISPLAY_FONT = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.fredoka_semibold))
+
+/** A badge's outline (a cookie, a flower...) for the preview, from the same path the home screen draws. */
+private class BadgeShape(val shape: com.sidequest.widgetmaker.spec.WidgetShape) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density) =
+        androidx.compose.ui.graphics.Outline.Generic(
+            com.sidequest.widgetmaker.widget.ShapePainter.path(shape, size.width, size.height, minOf(size.width, size.height) / 2f).asComposePath(),
+        )
 }
 

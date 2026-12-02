@@ -53,7 +53,7 @@ internal object StarterDesigns {
               {"type":"column","grow":true,"children":[
                {"type":"row","show":{"minHeight":150},"children":[
                 {"type":"spacer","grow":true},
-                {"type":"icon","name":"weather","size":56,"color":"$POP"},
+                ${badge("weather", "sunny", 40)},
                 {"type":"spacer","size":20,"show":{"minWidth":250}}]},
                {"type":"spacer","grow":true},
                {"type":"text","text":"{weather.temp}","size":32,"color":"$INK","weight":"light","maxLines":1},
@@ -229,6 +229,16 @@ internal object StarterDesigns {
     private const val ADD_EVENT = """{"type":"row","tone":"pop","cornerRadius":16,"padding":4,"tap":"calendar-new","children":[{"type":"text","text":" + ","size":16,"color":"#FF3A1608","weight":"bold","maxLines":1}]}"""
 
     /** A big date: the day of the month in a pop tile. */
+    /**
+     * A small icon on a shaped tile (cookie, clover, sunny, flower…): the one playful accent a plain widget gets
+     * beside its title. [tone] is "pop", "strong" or "" for the quiet tile color.
+     */
+    private fun badge(icon: String, shape: String, size: Int, tone: String = "", show: String = "") = when (tone) {
+        "pop" -> """{"type":"row","tone":"pop","shape":"$shape","padding":${size / 3 + 2}$show,"children":[{"type":"icon","name":"$icon","size":$size,"color":"#FF3A1608"}]}"""
+        "strong" -> """{"type":"row","tone":"strong","shape":"$shape","padding":${size / 3 + 2}$show,"children":[{"type":"icon","name":"$icon","size":$size,"color":"$LIGHT"}]}"""
+        else -> """{"type":"row","background":"$TILE","shape":"$shape","padding":${size / 3 + 2}$show,"children":[{"type":"icon","name":"$icon","size":$size,"color":"$POP"}]}"""
+    }
+
     private fun dateBadge(size: Int) = """{"type":"row","tone":"pop","cornerRadius":40,"shape":"cookie","padding":${size / 3},"children":[{"type":"clock","format":"d","size":$size,"color":"#FF3A1608","weight":"medium"}]}"""
 
     private const val DEVICE_LEVELS = """"levels":[{"from":0,"color":"#FFFF5C5C"},{"from":20,"color":"#FFFFB74D"},{"from":40,"color":"#FF4CD964"}]"""
@@ -430,7 +440,10 @@ internal object StarterDesigns {
             card("Smart stack", 16, """
             {"type":"column","verticalAlign":"center","tap":"weather","children":[
              {"type":"column","show":{"ifSet":"{calendar.soon}"},"tap":"{calendar.1.link}","children":[
-              {"type":"text","text":"{calendar.soon.in}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1},
+              {"type":"row","verticalAlign":"center","children":[
+               ${badge("calendar", "cookie", 12, "strong", ""","show":{"minHeight":100}""")},
+               {"type":"spacer","size":8,"show":{"minHeight":100}},
+               {"type":"text","text":"{calendar.soon.in}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1}]},
               {"type":"spacer","size":6},
               {"type":"text","text":"{calendar.1}","size":20,"color":"$INK","weight":"medium","maxLines":2},
               {"type":"text","text":"{calendar.1.where}","size":12,"color":"$SUB","maxLines":1,"show":{"minHeight":110,"ifSet":"{calendar.1.where}"}}]},
@@ -719,7 +732,8 @@ internal object StarterDesigns {
               {"type":"text","text":"{health.kcal} kcal","size":12,"color":"$SUB","maxLines":1,"show":{"minWidth":250}}]},
              {"type":"column","grow":true,"show":{"minHeight":130},"children":[
               {"type":"row","verticalAlign":"center","children":[
-               {"type":"text","text":"Today","size":18,"color":"$INK","weight":"light","grow":true,"maxLines":1},
+               ${badge("steps", "cookie", 14, "pop")},
+               {"type":"text","text":"  Today","size":18,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
                {"type":"text","text":"{health.workout} · {health.workout.duration}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1,"show":{"minWidth":250,"ifSet":"{health.workout}"}}]},
               {"type":"spacer","size":8},
               {"type":"row","grow":true,"children":[
@@ -923,8 +937,8 @@ internal object StarterDesigns {
             card("Coach brief", 14, """
             {"type":"column","tap":"health","children":[
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"icon","name":"sparkle","size":18,"color":"$POP"},
-              {"type":"text","text":" {noop.coach.title}","size":15,"color":"$INK","weight":"bold","maxLines":1,"grow":true},
+              ${badge("sparkle", "sunny", 14, "pop")},
+              {"type":"text","text":"  {noop.coach.title}","size":15,"color":"$INK","weight":"bold","maxLines":1,"grow":true},
               {"type":"text","text":"{noop.coach.time}","size":10,"color":"$LIGHT","weight":"bold","chip":true,"tone":"strong","maxLines":1,"show":{"minWidth":250}}]},
              {"type":"text","text":"{noop.coach.1}","size":12,"color":"$SUB","maxLines":1,"show":{"maxHeight":129}},
              {"type":"column","grow":true,"scroll":true,"show":{"minHeight":130},"children":[
@@ -1016,7 +1030,7 @@ internal object StarterDesigns {
             card("Commute", 14, """
             {"type":"column","tap":"commute","children":[
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"row","tone":"strong","cornerRadius":22,"padding":10,"children":[{"type":"icon","name":"car","size":22,"color":"$LIGHT"}]},
+              ${badge("car", "clover", 22, "strong")},
               {"type":"spacer","size":12},
               {"type":"column","grow":true,"children":[
                {"type":"text","text":"{traffic.commute}","size":28,"color":"$INK","weight":"light","maxLines":1},
@@ -1039,8 +1053,8 @@ internal object StarterDesigns {
             card("Local news", 14, """
             {"type":"column","tap":"news","children":[
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"icon","name":"news","size":16,"color":"$STRONG","tone":"strong"},
-              {"type":"text","text":" Local","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
+              ${badge("news", "cookie", 13, "strong")},
+              {"type":"text","text":"  Local","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
               {"type":"clock","format":"h:mm","size":11,"color":"$SUB","show":{"minWidth":250}}]},
              {"type":"spacer","size":6},
              {"type":"column","grow":true,"tone":"strong","cornerRadius":18,"padding":10,"show":{"ifSet":"{news.1}"},"children":[
@@ -1058,8 +1072,8 @@ internal object StarterDesigns {
             card("Nearby events", 14, """
             {"type":"column","tap":"events","children":[
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"icon","name":"ticket","size":16,"color":"$POP"},
-              {"type":"text","text":" Near you","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1}]},
+              ${badge("ticket", "flower", 13, "pop")},
+              {"type":"text","text":"  Near you","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1}]},
              {"type":"spacer","size":6},
              {"type":"column","tone":"pop","cornerRadius":18,"padding":10,"show":{"ifSet":"{events.1}"},"children":[
               {"type":"text","text":"{events.1.when}","size":10,"color":"#FF3A1608","weight":"bold","maxLines":1},
@@ -1114,7 +1128,8 @@ internal object StarterDesigns {
             card("Battery", 16, """
             {"type":"column","verticalAlign":"center","tap":"battery","children":[
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"text","text":"{battery}%","size":30,"color":"$INK","weight":"light","maxLines":1,"grow":true},
+              ${badge("bolt", "clover", 18, "strong")},
+              {"type":"text","text":"  {battery}%","size":30,"color":"$INK","weight":"light","maxLines":1,"grow":true},
               {"type":"text","text":"{charging}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1,"show":{"ifSet":"{charging}"}}]},
              {"type":"spacer","size":8},
              {"type":"progress","value":"{battery}","color":"$STRONG","trackColor":"$TILE","height":22,"tone":"strong"},
@@ -1172,8 +1187,8 @@ internal object StarterDesigns {
             """{"name":"Side Quest day","background":"$STRONG","cornerRadius":28,"padding":16,"root":
             {"type":"column","children":[
              {"type":"row","verticalAlign":"center","show":{"maxHeight":129},"children":[
-              {"type":"icon","name":"flame","size":24,"color":"$POP"},
-              {"type":"text","text":" {mq.torches}","size":24,"color":"$LIGHT","weight":"light","maxLines":1,"grow":true},
+              ${badge("flame", "sunny", 18, "pop")},
+              {"type":"text","text":"  {mq.torches}","size":24,"color":"$LIGHT","weight":"light","maxLines":1,"grow":true},
               {"type":"text","text":"{mq.steps}","size":12,"color":"$LSUB","maxLines":1}]},
              {"type":"column","grow":true,"show":{"minHeight":130},"children":[
               {"type":"row","verticalAlign":"center","children":[
@@ -1238,8 +1253,8 @@ internal object StarterDesigns {
             card("Side Quest progress", 14, """
             {"type":"column","children":[
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"icon","name":"flame","size":20,"color":"$POP"},
-              {"type":"text","text":" {mq.torch.next}","size":20,"color":"$INK","weight":"light","maxLines":1,"grow":true},
+              ${badge("flame", "sunny", 15, "pop")},
+              {"type":"text","text":"  {mq.torch.next}","size":20,"color":"$INK","weight":"light","maxLines":1,"grow":true},
               {"type":"text","text":"{mq.torches}","size":11,"color":"$LIGHT","weight":"bold","chip":true,"tone":"strong","maxLines":1,"show":{"minWidth":200}}]},
              {"type":"spacer","size":6},
              {"type":"progress","value":"{mq.torch.pct}","color":"$POP","trackColor":"$TILE","height":12,"tone":"pop"},

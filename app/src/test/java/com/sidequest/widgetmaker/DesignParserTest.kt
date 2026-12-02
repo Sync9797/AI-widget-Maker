@@ -176,10 +176,11 @@ class ShapesAndBlurTest {
 
     @Test
     fun roundShapesKeepTheirShape() {
-        // Never stretched: as big as fits in the rounded panel's box. In a wide cell, as tall as the rounded panel.
-        val wide = com.sidequest.widgetmaker.spec.Shapes.panel(320, 160, design, com.sidequest.widgetmaker.spec.Look(), com.sidequest.widgetmaker.spec.WidgetShape.circle)
+        // Never stretched: as big as fits in the rounded panel's box. In a wider cell (a 3×2; a 4×2 draws boxy), as
+        // tall as the rounded panel.
+        val wide = com.sidequest.widgetmaker.spec.Shapes.panel(265, 200, design, com.sidequest.widgetmaker.spec.Look(), com.sidequest.widgetmaker.spec.WidgetShape.circle)
         assertEquals(wide.width, wide.height)
-        assertEquals(com.sidequest.widgetmaker.spec.Shapes.panel(320, 160, design, com.sidequest.widgetmaker.spec.Look()).height, wide.height)
+        assertEquals(com.sidequest.widgetmaker.spec.Shapes.panel(265, 200, design, com.sidequest.widgetmaker.spec.Look()).height, wide.height)
         // In a tall One UI 2×2, as wide as the cell (as close to the rounded panel's height as a circle can get).
         val cookie = com.sidequest.widgetmaker.spec.Shapes.panel(170, 260, design, com.sidequest.widgetmaker.spec.Look(), com.sidequest.widgetmaker.spec.WidgetShape.cookie)
         assertEquals(170, cookie.width)

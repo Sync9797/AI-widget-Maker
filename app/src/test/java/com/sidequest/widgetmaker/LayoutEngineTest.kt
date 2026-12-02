@@ -42,13 +42,18 @@ class LayoutEngineTest {
     }
 
     @Test
-    fun aTall2x4KeepsToTheBoxierShapes() {
+    fun aWide4x2KeepsToTheBoxierShapes() {
         val design = DesignParser.parse("""{"name":"T","root":{"type":"text","text":"x"}}""")
-        assertEquals(WidgetShape.rounded, Shapes.panel(170, 400, design, Look(), WidgetShape.flower).shape)
-        assertEquals(WidgetShape.leaf, Shapes.panel(170, 400, design, Look(), WidgetShape.leaf).shape)
-        // A 4×4 and a 2×2 take any shape.
-        assertEquals(WidgetShape.flower, Shapes.panel(320, 340, design, Look(), WidgetShape.flower).shape)
-        assertEquals(WidgetShape.circle, Shapes.panel(170, 194, design, Look(), WidgetShape.circle).shape)
+        // One UI's 4×2 cell, and a stock launcher's.
+        assertEquals(WidgetShape.rounded, Shapes.panel(360, 260, design, Look(), WidgetShape.flower).shape)
+        assertEquals(WidgetShape.rounded, Shapes.panel(320, 160, design, Look(), WidgetShape.circle).shape)
+        assertEquals(WidgetShape.leaf, Shapes.panel(360, 260, design, Look(), WidgetShape.leaf).shape)
+        // A 4×4, a 2×4, a 2×2, a 3×2 and one row take any shape.
+        assertEquals(WidgetShape.flower, Shapes.panel(360, 540, design, Look(), WidgetShape.flower).shape)
+        assertEquals(WidgetShape.flower, Shapes.panel(170, 540, design, Look(), WidgetShape.flower).shape)
+        assertEquals(WidgetShape.circle, Shapes.panel(170, 260, design, Look(), WidgetShape.circle).shape)
+        assertEquals(WidgetShape.cookie, Shapes.panel(265, 260, design, Look(), WidgetShape.cookie).shape)
+        assertEquals(WidgetShape.sideCircle, Shapes.panel(320, 110, design, Look(), WidgetShape.sideCircle).shape)
     }
 
     @Test

@@ -256,7 +256,7 @@ object Shapes {
         WidgetShape.gem, WidgetShape.softBurst, WidgetShape.sunny,
     )
 
-    /** The boxier shapes: the only ones a tall 2×4 takes (see [isTall]). */
+    /** The boxier shapes: the only ones a wide 4×2 takes (see [isWide]). */
     val BOXY_SHAPES = setOf(WidgetShape.rounded, WidgetShape.squircle, WidgetShape.leaf, WidgetShape.leafReverse, WidgetShape.ticket)
 
     /** [shape]'s family: how it holds its content (see [ShapeFamily]). */
@@ -269,10 +269,10 @@ object Shapes {
     }
 
     /**
-     * Whether a widget's cell of [width]×[height] dp is a tall 2×4 (or 2×3): narrow, and at least twice as tall as
-     * it is wide. One UI's own 2×2 cells are already half again as tall as wide, so that alone isn't tall.
+     * Whether a widget's cell of [width]×[height] dp is a wide 4×2: two rows or so (taller than one row, short of
+     * three), and clearly wider than it is tall. One UI's 4×2 cells are about 360×260; its 3×2 and 4×3 aren't wide.
      */
-    fun isTall(width: Int, height: Int): Boolean = width < 250 && height >= 330 && height >= width * 2f
+    fun isWide(width: Int, height: Int): Boolean = height > ONE_ROW_MAX && height < 330 && width >= 300 && width >= height * 1.3f
 
     /** A [WidgetShape.sideCircle]'s round ends: their radius as a part of its side (their centers sit that far in from the corners). */
     const val SIDE_CIRCLE_END = 0.36f
@@ -291,8 +291,8 @@ object Shapes {
         var shape = shapeOverride ?: design.shape
         val maxH = look.pillMaxHeight
         if (maxH != null && height <= ONE_ROW_MAX) shape = WidgetShape.pill
-        // A tall 2×4 keeps to the boxier shapes: anything else draws as the rounded rectangle at this size.
-        if (isTall(width, height) && shape !in BOXY_SHAPES) shape = WidgetShape.rounded
+        // A wide 4×2 keeps to the boxier shapes: anything else draws as the rounded rectangle at this size.
+        if (isWide(width, height) && shape !in BOXY_SHAPES) shape = WidgetShape.rounded
         // A widget of two rows or more is as tall as One UI's own beside it: the height it's given less One UI's
         // margin above and below, centered (never so short that it would pass for one row). Its width is its cell's.
         if (look.squareCells && !fillHeight && shape in SQUARE_SHAPES && height > ONE_ROW_MAX) {

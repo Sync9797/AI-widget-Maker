@@ -144,7 +144,7 @@ internal object StarterDesigns {
     /** One NOOP number with its icon and what it is beside it (a page of a narrow one-row widget). */
     private fun noopSingle(icon: String, value: String, label: String) = """
         {"type":"row","align":"center","verticalAlign":"center","show":{"ifSet":"$value"},"children":[
-         {"type":"icon","name":"$icon","size":24,"color":"$POP"},
+         {"type":"row","background":"$TILE","shape":"cookie","padding":6,"children":[{"type":"icon","name":"$icon","size":20,"color":"$POP"}]},
          {"type":"column","children":[
           {"type":"text","text":"  $value","size":18,"color":"$INK","weight":"bold","maxLines":1},
           {"type":"text","text":"    $label","size":11,"color":"$SUB","maxLines":1}]}]}"""
@@ -229,7 +229,7 @@ internal object StarterDesigns {
     private const val ADD_EVENT = """{"type":"row","tone":"pop","cornerRadius":16,"padding":4,"tap":"calendar-new","children":[{"type":"text","text":" + ","size":16,"color":"#FF3A1608","weight":"bold","maxLines":1}]}"""
 
     /** A big date: the day of the month in a pop tile. */
-    private fun dateBadge(size: Int) = """{"type":"row","tone":"pop","cornerRadius":40,"padding":${size / 4},"children":[{"type":"clock","format":"d","size":$size,"color":"#FF3A1608","weight":"medium"}]}"""
+    private fun dateBadge(size: Int) = """{"type":"row","tone":"pop","cornerRadius":40,"shape":"cookie","padding":${size / 3},"children":[{"type":"clock","format":"d","size":$size,"color":"#FF3A1608","weight":"medium"}]}"""
 
     private const val DEVICE_LEVELS = """"levels":[{"from":0,"color":"#FFFF5C5C"},{"from":20,"color":"#FFFFB74D"},{"from":40,"color":"#FF4CD964"}]"""
 
@@ -883,7 +883,7 @@ internal object StarterDesigns {
                ${statTile("{health.kcal}", "kcal")}]},
               {"type":"spacer","size":8},
               ${noopHeart(true)},
-              {"type":"row","show":{"minHeight":330},"children":[
+              {"type":"row","show":{"minHeight":290},"children":[
                {"type":"spacer","size":8},
                ${statTile("{health.hrv}", "HRV")},{"type":"spacer","size":6},
                ${statTile("{health.restingHeart}", "resting bpm")},{"type":"spacer","size":6},

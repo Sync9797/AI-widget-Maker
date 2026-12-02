@@ -116,7 +116,8 @@ object Fitter {
 
         /** The width a node takes when nothing squeezes it, in dp. */
         fun width(node: Node, k: Float): Float = when (node) {
-            is TextNode -> textWidth(tokens.fill(node.text), node.size * k, node.weight) + if (node.highlight) 4 * k else if (node.chip) 18 * k else 0f
+            is TextNode -> textWidth(tokens.fill(node.text), node.size * k, node.weight) * (if (Display.applies(node)) Display.WIDTH else 1f) +
+                if (node.highlight) 4 * k else if (node.chip) 18 * k else 0f
             is ClockNode -> textWidth(clockText(node), node.size * k, node.weight)
             is IconNode -> node.size * k * 1.12f
             is RingNode -> node.size * k

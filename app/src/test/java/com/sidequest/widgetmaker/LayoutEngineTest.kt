@@ -145,4 +145,24 @@ class LayoutEngineTest {
         assertEquals(0xFF, out.getPixel(out.width / 2, out.height / 2) ushr 24)
         assertEquals(0, out.getPixel(2, 2) ushr 24)
     }
+
+    @Test
+    fun bigNumbersTakeThePlayfulFaceAndBadgesTakeAShape() {
+        val display = com.sidequest.widgetmaker.spec.Display
+        assertTrue(display.applies(TextNode("72°", size = 32, maxLines = 1)))
+        assertTrue(!display.applies(TextNode("Good morning", size = 18, maxLines = 1)))
+        assertTrue(!display.applies(TextNode("72°", size = 32, maxLines = 1, chip = true)))
+        assertTrue(!display.applies(TextNode("72°", size = 32, maxLines = 1, font = "system")))
+        assertTrue(display.applies(TextNode("Hi", size = 14, font = "display")))
+        val parsed = DesignParser.parse("""{"name":"F","root":{"type":"row","background":"#FF000000","shape":"cookie","children":[
+          {"type":"text","text":"a","font":"comic sans"}]}}""").root as com.sidequest.widgetmaker.spec.RowNode
+        assertEquals(WidgetShape.cookie, parsed.shape)
+        assertEquals(null, (parsed.children[0] as TextNode).font)
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val drawn = com.sidequest.widgetmaker.widget.DisplayText.draw(context, "72°", 32f)
+        assertTrue(drawn.widthDp > 20f && drawn.heightDp > 30f)
+        val badge = com.sidequest.widgetmaker.widget.ShapeBadge.bitmap(WidgetShape.cookie)
+        assertEquals(0xFF, badge.getPixel(badge.width / 2, badge.height / 2) ushr 24)
+        assertEquals(0, badge.getPixel(1, 1) ushr 24)
+    }
 }

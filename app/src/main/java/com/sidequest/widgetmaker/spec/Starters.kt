@@ -41,7 +41,7 @@ object Starters {
     }
 
     val all: List<Starter> by lazy {
-        StarterDesigns.SOURCES.map { (title, about, json) -> Starter(title, about, DesignParser.parse(json)) }
+        StarterDesigns.SOURCES.map { (title, about, json) -> Starter(title, about, DesignParser.parse(ShapedLayouts.apply(title, json))) }
     }
 
 }

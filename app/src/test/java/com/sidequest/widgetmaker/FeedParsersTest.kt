@@ -105,7 +105,7 @@ class FeedParsersTest {
     @Test
     fun traffic() {
         val body = """{"routes":[{"summary":{"lengthInMeters":19800,"travelTimeInSeconds":1460,"trafficDelayInSeconds":380}}]}"""
-        val v = FeedParsers.traffic(body, toWork = true, miles = true)
+        val v = FeedParsers.traffic(body, to = "Work", miles = true)
         assertEquals("24 min", v["traffic.commute"])
         assertEquals("+6 min", v["traffic.delay"])
         assertEquals("12.3 mi", v["traffic.distance"])

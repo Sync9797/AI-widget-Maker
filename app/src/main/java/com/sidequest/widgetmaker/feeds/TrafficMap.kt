@@ -30,14 +30,14 @@ object TrafficMap {
 
     fun file(context: Context) = File(File(context.filesDir, "maps").apply { mkdirs() }, NAME)
 
-    /** Where the map centers: home, else your town. */
-    fun center(s: FeedSettings): Place? = s.home ?: s.place
+    /** Where the map centers: where you are (when traffic follows you and that's known), else home, else your town. */
+    fun center(s: FeedSettings, here: Place? = null): Place? = here ?: s.home ?: s.place
 
     fun ready(s: FeedSettings) = s.tomtomKey.isNotBlank() && center(s) != null
 
     /** Fetches the tiles and saves the map. Returns the values for widgets ("map.traffic": when it was made). */
-    fun refresh(context: Context, s: FeedSettings, http: OkHttpClient): Map<String, String> {
-        val place = center(s) ?: throw IOException("Set your home address or town first.")
+    fun refresh(context: Context, s: FeedSettings, http: OkHttpClient, here: Place? = null): Map<String, String> {
+        val place = center(s, here) ?: throw IOException("Set your home address or town first.")
         val key = s.tomtomKey.trim()
         val (cx, cy) = MapMath.pixel(place.lat, place.lon, ZOOM)
         val out = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)

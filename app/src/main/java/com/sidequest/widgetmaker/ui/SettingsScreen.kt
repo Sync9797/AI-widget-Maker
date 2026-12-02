@@ -202,11 +202,12 @@ fun SettingsContent(viewModel: MakerViewModel, state: MakerState, columns: Int, 
             Section(
                 "Traffic",
                 "Your commute time with live traffic, from TomTom. Get a free key at developer.tomtom.com " +
-                    "(sign up, then copy the key from your dashboard). Mornings show the trip to work; from noon, the trip home.",
+                    "(sign up, then copy the key from your dashboard). Mornings show the trip to work; from noon, the trip home (or let it follow where you are, below).",
             ) {
                 Secret("TomTom key", form.tomtomKey, "") { form = form.copy(tomtomKey = it) }
                 Field("Home address", form.home, "123 Main St, Austin TX") { form = form.copy(home = it) }
                 Field("Work address", form.work, "500 Congress Ave, Austin TX") { form = form.copy(work = it) }
+                FollowLocation(form.followLocation) { form = form.copy(followLocation = it) }
             }
 
             Section("Local news", "Headlines from Google News. Free, no account needed. Leave the topic blank for news about your town.") {
@@ -929,3 +930,52 @@ private fun LiquidClarityChips(onChanged: () -> Unit) {
     }
     Text(look.about, style = MaterialTheme.typography.bodySmall)
 }
+
+/**
+ * The switch for traffic that follows you: at home it shows the drive to work, anywhere else the drive home from
+ * where you are. It asks for location, then for "Allow all the time" (widgets refresh while the app is closed).
+ */
+@Composable
+private fun FollowLocation(on: Boolean, set: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var background by remember { mutableStateOf(com.sidequest.widgetmaker.feeds.Here.allowedInBackground(context)) }
+    val askBackground = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        background = com.sidequest.widgetmaker.feeds.Here.allowedInBackground(context)
+    }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        val ok = granted.values.any { it }
+        set(ok)
+        if (ok && !com.sidequest.widgetmaker.feeds.Here.allowedInBackground(context) && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            askBackground.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Use where I am", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "At home, the drive to work; anywhere else, the drive home from where you are, with the map around you. " +
+                    "Your location is read only when widgets refresh (every 30 or 60 minutes is easiest on the battery), " +
+                    "from the last spot your phone knows, without turning on GPS.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Switch(checked = on, onCheckedChange = { want ->
+            when {
+                !want -> set(false)
+                com.sidequest.widgetmaker.feeds.Here.allowed(context) -> {
+                    set(true)
+                    if (!background && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) askBackground.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                }
+                else -> askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+        })
+    }
+    if (on && !background) {
+        Text(
+            "To update while the app is closed, set this app's location to \"Allow all the time\" in your phone's settings.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+

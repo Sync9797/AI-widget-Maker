@@ -294,8 +294,8 @@ object FeedParsers {
         return Place(first["address"].obj()["freeformAddress"].str() ?: "$lat,$lon", lat, lon)
     }
 
-    /** TomTom route summary. [toWork] says which way the trip goes (for the label). */
-    fun traffic(body: String, toWork: Boolean, miles: Boolean): Map<String, String> {
+    /** TomTom route summary. [to] names where the trip goes ("Home" or "Work"). */
+    fun traffic(body: String, to: String, miles: Boolean): Map<String, String> {
         val route = (json.parseToJsonElement(body).obj()["routes"] as? JsonArray)?.firstOrNull().obj()
         val summary = route["summary"].obj()
         val seconds = summary["travelTimeInSeconds"].int() ?: return emptyMap()
@@ -306,7 +306,7 @@ object FeedParsers {
             "traffic.commute" to duration(seconds),
             "traffic.delay" to if (delay >= 60) "+${duration(delay)}" else "No delays",
             "traffic.distance" to distance,
-            "traffic.to" to if (toWork) "Work" else "Home",
+            "traffic.to" to to,
         )
     }
 

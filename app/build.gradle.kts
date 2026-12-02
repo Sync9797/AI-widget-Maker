@@ -15,8 +15,8 @@ android {
         applicationId = "com.sidequest.widgetmaker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 96
-        versionName = "0.39.1"
+        versionCode = 97
+        versionName = "0.39.2"
         // Which commit this is (set by the GitHub build), so the app can tell when a newer build is out.
         buildConfigField("String", "GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "dev"}\"")
     }
@@ -129,6 +129,15 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricDeps.get().destinationDir.absolutePath)
     (project.findProperty("shotsOnly") as String?)?.let { systemProperty("shots.only", it) }
+    (project.findProperty("shotsSizes") as String?)?.let { systemProperty("shots.sizes", it) }
+    (project.findProperty("shotsTheme") as String?)?.let { systemProperty("shots.theme", it) }
+    (project.findProperty("shotsDrop") as String?)?.let { systemProperty("shots.drop", it) }
+    (project.findProperty("shotsFont") as String?)?.let { systemProperty("shots.font", it) }
+    (project.findProperty("shotsShape") as String?)?.let { systemProperty("shots.shape", it) }
+    // -PshotsHome draws starters through RemoteViews, as the home screen does (HomeShots), into build/homeshots.
+    if (project.hasProperty("shotsHome")) systemProperty("shots.home", "1")
+    if (project.hasProperty("shotsNight")) systemProperty("shots.night", "1")
+    if (project.hasProperty("shotsDump")) systemProperty("shots.dump", "1")
     // -PshotsThemes="expressive,material" draws just those themes.
     (project.findProperty("shotsThemes") as String?)?.let { systemProperty("shots.themes", it) }
     // -PshotsApp draws each section of the app (AppShots).

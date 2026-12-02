@@ -414,7 +414,7 @@ private fun EmptyWidget(modifier: GlanceModifier) {
 }
 
 @Composable
-private fun DesignWidget(
+internal fun DesignWidget(
     design: WidgetDesign,
     tokens: Tokens,
     theme: WidgetTheme,

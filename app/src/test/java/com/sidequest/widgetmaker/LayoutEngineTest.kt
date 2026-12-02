@@ -131,4 +131,18 @@ class LayoutEngineTest {
         assertTrue(slides(root, 170, 194, ShapeFamily.round))
         assertTrue(!scrolls(root, 170, 194, ShapeFamily.round))
     }
+
+    @Test
+    fun theTrafficMapFillsTheShapeAndIsCutToIt() {
+        assertEquals("map", com.sidequest.widgetmaker.spec.Starters.all.first { it.title == "Nearby traffic" }.design.backdrop)
+        // Only the map is a backdrop for now.
+        assertEquals(null, DesignParser.parse("""{"name":"B","backdrop":"photo","root":{"type":"text","text":"x"}}""").backdrop)
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val map = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF46B37A.toInt()) }
+        map.compress(Bitmap.CompressFormat.PNG, 100, com.sidequest.widgetmaker.feeds.TrafficMap.file(context).outputStream())
+        val out = com.sidequest.widgetmaker.widget.MapBackdrop.build(context, Panel(160, 160, WidgetShape.circle, 80, 0, 0, 0))!!
+        // Filled in the middle, see-through in the corners: the circle's outline.
+        assertEquals(0xFF, out.getPixel(out.width / 2, out.height / 2) ushr 24)
+        assertEquals(0, out.getPixel(2, 2) ushr 24)
+    }
 }

@@ -113,6 +113,58 @@ internal object StarterDesigns {
          {"type":"spacer","size":6}]}"""
     }
 
+    /** Charge, Effort or Rest ([n] 0, 1, 2) as a ring in the NOOP colors, with its name under it when [label]. */
+    private fun noopRing(n: Int, size: Int, thickness: Int, textSize: Int, label: Boolean): String {
+        val (value, text, name) = listOf(
+            Triple("{health.charge}", "{health.charge}", "Charge"),
+            Triple("{health.effort.pct}", "{health.effort}", "Effort"),
+            Triple("{health.rest}", "{health.rest}", "Rest"),
+        )[n]
+        val extra = when (n) {
+            0 -> ""","levelOf":"{health.charge}","levels":[{"from":0,"color":"#FFFF5C5C"},{"from":34,"color":"#FFFFC857"},{"from":67,"color":"#FF4CD964"}]"""
+            1 -> ""","tone":"strong""""
+            else -> ""
+        }
+        val under = if (label) """,{"type":"text","text":"$name","size":11,"color":"$SUB","weight":"bold","align":"center","maxLines":1}""" else ""
+        return """{"type":"column","align":"center","grow":true,"children":[
+            {"type":"ring","value":"$value","text":"$text","size":$size,"thickness":$thickness,"textSize":$textSize,"color":"$POP","trackColor":"$TILE","textColor":"$INK"$extra}$under]}"""
+    }
+
+    /** The three NOOP rings side by side. */
+    private fun noopRings(size: Int, thickness: Int, textSize: Int, label: Boolean) =
+        (0..2).joinToString(",") { noopRing(it, size, thickness, textSize, label) }
+
+    /** One NOOP number, big, with its icon over it and what it is under it (a page of a small widget). */
+    private fun noopStat(icon: String, value: String, label: String, size: Int = 18) = """
+        {"type":"column","align":"center","children":[
+         {"type":"icon","name":"$icon","size":${size - 2},"color":"$POP"},
+         {"type":"text","text":"$value","size":$size,"color":"$INK","weight":"medium","align":"center","maxLines":1},
+         {"type":"text","text":"$label","size":10,"color":"$SUB","align":"center","maxLines":1}]}"""
+
+    /** Two NOOP numbers side by side, each with its icon (a page of a pill). */
+    private fun noopPair(i1: String, v1: String, l1: String, i2: String, v2: String, l2: String) = """
+        {"type":"row","align":"center","verticalAlign":"center","children":[
+         {"type":"icon","name":"$i1","size":18,"color":"$POP"},
+         {"type":"text","text":" $v1","size":16,"color":"$INK","weight":"medium","maxLines":1},
+         {"type":"text","text":" $l1","size":11,"color":"$SUB","maxLines":1},
+         {"type":"spacer","size":14},
+         {"type":"icon","name":"$i2","size":18,"color":"$POP"},
+         {"type":"text","text":" $v2","size":16,"color":"$INK","weight":"medium","maxLines":1},
+         {"type":"text","text":" $l2","size":11,"color":"$SUB","maxLines":1}]}"""
+
+    /** Today's heart rate as a chart in a tile: now and the day's range over it, and the times under it when [times]. */
+    private fun noopHeart(times: Boolean) = """
+        {"type":"column","grow":true,"background":"$TILE","cornerRadius":18,"padding":8,"children":[
+         {"type":"row","verticalAlign":"center","children":[
+          {"type":"icon","name":"heart","size":14,"color":"$POP"},
+          {"type":"text","text":" {health.heart.last} bpm","size":12,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
+          {"type":"text","text":"{health.heartMin}–{health.heartMax}","size":10,"color":"$SUB","maxLines":1}]},
+         {"type":"chart","series":"{health.heart.series}","height":40,"color":"$STRONG","grow":true}${if (times) """,
+         {"type":"row","children":[
+          {"type":"text","text":"{health.heart.start}","size":10,"color":"$SUB","grow":true,"maxLines":1},
+          {"type":"text","text":"{health.heart.mid}","size":10,"color":"$SUB","grow":true,"align":"center","maxLines":1},
+          {"type":"text","text":"{health.heart.end}","size":10,"color":"$SUB","maxLines":1}]}""" else ""}]}"""
+
     /**
      * Upcoming event [n] as a tile: its time in a chip (the first in the pop color), the title and its day. It opens
      * the event. [minHeight] hides it on small widgets.
@@ -770,6 +822,59 @@ internal object StarterDesigns {
                {"type":"ring","value":"${t.first}","text":"${t.second}","size":58,"thickness":7,"textSize":15,"color":"$POP","trackColor":"$SOFT","textColor":"$INK"$extra},
                {"type":"text","text":"${t.third}","size":11,"color":"$SUB","weight":"bold","align":"center","maxLines":1,"show":{"minHeight":130}}]}""" })}]},
              {"type":"text","text":"Slept {health.sleep} · {health.charge.label}","size":12,"color":"$INK","weight":"bold","align":"center","maxLines":1,"show":{"minHeight":200}}]}"""),
+        ),
+        Triple(
+            "NOOP dashboard", "Rings, sleep, heart, stress, steps, kcal.",
+            card("NOOP dashboard", 12, """
+            {"type":"column","tap":"health","children":[
+             {"type":"column","cycle":4,"align":"center","verticalAlign":"center","grow":true,"show":{"maxWidth":129},"children":[
+              ${noopRing(0, 54, 7, 15, true)},${noopRing(1, 54, 7, 15, true)},${noopRing(2, 54, 7, 15, true)},
+              ${noopStat("steps", "{health.steps}", "steps")},${noopStat("flame", "{health.kcal}", "kcal")},
+              ${noopStat("moon", "{health.sleep}", "slept")},${noopStat("sparkle", "{noop.stress}", "{noop.stress.label}")}]},
+             {"type":"column","cycle":4,"align":"center","verticalAlign":"center","grow":true,"show":{"minWidth":130,"maxHeight":129},"children":[
+              {"type":"row","align":"center","verticalAlign":"center","children":[${noopRings(36, 5, 11, false)}]},
+              ${noopPair("steps", "{health.steps}", "steps", "flame", "{health.kcal}", "kcal")},
+              ${noopPair("moon", "{health.sleep}", "slept", "sparkle", "{noop.stress}", "stress")},
+              ${noopPair("heart", "{health.heart.last}", "bpm", "heart", "{health.restingHeart}", "resting")}]},
+             {"type":"column","grow":true,"show":{"minWidth":130,"maxWidth":249,"minHeight":130,"round":false},"children":[
+              {"type":"row","verticalAlign":"center","children":[${noopRings(44, 6, 12, true)}]},
+              {"type":"spacer","size":8},
+              {"type":"text","text":"Slept {health.sleep} · Stress {noop.stress}","size":11,"color":"$INK","weight":"bold","align":"center","maxLines":1},
+              {"type":"text","text":"{health.steps} steps · {health.kcal} kcal","size":11,"color":"$SUB","align":"center","maxLines":1},
+              {"type":"column","grow":true,"show":{"minHeight":250},"children":[
+               {"type":"spacer","size":8},
+               ${noopHeart(false)}]}]},
+             {"type":"column","grow":true,"show":{"minWidth":250,"minHeight":130,"maxHeight":189,"round":false},"children":[
+              {"type":"row","grow":true,"verticalAlign":"center","children":[
+               {"type":"row","grow":true,"verticalAlign":"center","children":[${noopRings(50, 7, 13, true)}]},
+               {"type":"spacer","size":10},
+               {"type":"column","grow":true,"children":[
+                {"type":"row","children":[${statTile("{health.sleep}", "slept")},{"type":"spacer","size":6},${statTile("{noop.stress}", "stress")}]},
+                {"type":"spacer","size":6},
+                {"type":"row","children":[${statTile("{health.steps}", "steps")},{"type":"spacer","size":6},${statTile("{health.kcal}", "kcal")}]}]}]}]},
+
+             {"type":"column","grow":true,"show":{"minWidth":250,"minHeight":190,"round":false},"children":[
+              {"type":"row","verticalAlign":"center","children":[${noopRings(56, 7, 15, true)}]},
+              {"type":"spacer","size":8},
+              {"type":"row","children":[
+               ${statTile("{health.sleep}", "slept")},{"type":"spacer","size":6},
+               ${statTile("{noop.stress}", "stress")},{"type":"spacer","size":6},
+               ${statTile("{health.steps}", "steps")},{"type":"spacer","size":6},
+               ${statTile("{health.kcal}", "kcal")}]},
+              {"type":"spacer","size":8},
+              ${noopHeart(true)},
+              {"type":"row","show":{"minHeight":330},"children":[
+               {"type":"spacer","size":8},
+               ${statTile("{health.hrv}", "HRV")},{"type":"spacer","size":6},
+               ${statTile("{health.restingHeart}", "resting bpm")},{"type":"spacer","size":6},
+               ${statTile("{health.sleep.score}", "sleep score")}]}]},
+             {"type":"column","align":"center","verticalAlign":"center","grow":true,"show":{"minWidth":130,"minHeight":130,"round":true},"children":[
+              {"type":"column","cycle":4,"align":"center","verticalAlign":"center","children":[
+               ${noopRing(0, 76, 9, 20, true)},${noopRing(1, 76, 9, 20, true)},${noopRing(2, 76, 9, 20, true)},
+               ${noopStat("steps", "{health.steps}", "steps", 22)},${noopStat("flame", "{health.kcal}", "kcal", 22)},
+               ${noopStat("moon", "{health.sleep}", "slept", 22)},${noopStat("sparkle", "{noop.stress}", "{noop.stress.label}", 22)}]},
+              {"type":"text","text":"Slept {health.sleep} · ♥ {health.heart.last}","size":11,"color":"$SUB","align":"center","maxLines":1,"show":{"minHeight":200}},
+              {"type":"text","text":"{health.steps} steps · {health.kcal} kcal","size":11,"color":"$SUB","align":"center","maxLines":1,"show":{"minHeight":240}}]}]}"""),
         ),
         Triple(
             "Stress", "Today's stress, with the day's curve.",

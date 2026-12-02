@@ -170,7 +170,10 @@ object Fitter {
                 val inner = avail - 2 * node.padding * k
                 // A scrolling list is sized for its first few rows: the rest scroll into view instead of shrinking it all.
                 val counted = if (node.scroll) kids(node).take(SCROLL_ROWS) else kids(node)
-                counted.sumOf { height(it, inner, k).toDouble() }.toFloat() + 2 * node.padding * k
+                // Pages shown one at a time take the room of the tallest.
+                val content = if (node.cycle > 0) counted.maxOfOrNull { height(it, inner, k) } ?: 0f
+                else counted.sumOf { height(it, inner, k).toDouble() }.toFloat()
+                content + 2 * node.padding * k
             }
             is RowNode -> {
                 val inner = avail - 2 * node.padding * k
@@ -229,7 +232,10 @@ object Fitter {
                 val innerW = w - 2 * pad - (node.indentStart + node.indentEnd) * k
                 val innerH = h - 2 * pad
                 val innerX = x + pad + node.indentStart * k
-                if (node.scroll) spreadRows(node, innerX, y + pad, innerW, innerH, k) else {
+                if (node.scroll) spreadRows(node, innerX, y + pad, innerW, innerH, k)
+                // Pages each have the whole room, one at a time.
+                else if (node.cycle > 0) node.copy(children = node.children.map { c -> if (!shows(c)) c else spaced(c, innerX, y + pad, innerW, innerH, k) })
+                else {
                     val shown = kids(node)
                     val fixed = shown.filter { !it.grow }.sumOf { height(it, innerW, k).toDouble() }.toFloat()
                     val growH = max(0f, innerH - fixed) / max(1, shown.count { it.grow })

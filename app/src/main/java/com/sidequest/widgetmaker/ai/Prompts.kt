@@ -59,7 +59,10 @@ mostly shows. Set it only to change that, for example "tap":"weather" on a clock
 
 Widgets are responsive: people resize them, and a bigger widget should show more. Every element
 may set "show": {"minWidth":dp,"minHeight":dp,"maxWidth":dp,"maxHeight":dp} (leave out any
-limit) so it only appears when the whole widget is that size; an element without "show" always
+limit) so it only appears when the whole widget is that size; "round":true in "show" shows it only on
+round shapes (circle, cookie, flower...) and "round":false only on the others, so a design can lay
+itself out for its shape; a column with "cycle":seconds shows its children one at a time, each
+sliding in after that many seconds (good for a 1×1 or a pill showing several things in turn); an element without "show" always
 appears; "ifSet":"{value}" in "show" also hides it while that value has no data (use it on list items
 like the 3rd egg or 4th headline, so short lists don't show empty rows); "ifEmpty":"{a}{b}" shows it
 only while all those values are empty (for "otherwise" parts: a smart widget can show the next event

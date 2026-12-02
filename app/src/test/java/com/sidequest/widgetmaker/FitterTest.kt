@@ -154,4 +154,19 @@ class FitterTest {
         // The list stops where the circle gets too narrow, so nothing scrolls through the bottom of it.
         assertTrue("list ends at ${laid.height}", laid.height in 1..199)
     }
+
+    @Test
+    fun pagesTakeTheRoomOfTheTallestAndRoundRulesFollowTheShape() {
+        val pages = com.sidequest.widgetmaker.spec.DesignParser.parse(
+            """{"name":"P","root":{"type":"column","cycle":1,"children":[
+              {"type":"spacer","size":40},{"type":"spacer","size":70},{"type":"spacer","size":20}]}}""",
+        ).root as com.sidequest.widgetmaker.spec.ColumnNode
+        // Read for at least two seconds a page.
+        assertEquals(2, pages.cycle)
+        // 70 dp of pages fit in 80 without shrinking anything (three stacked would need 130).
+        assertEquals(1f, Fitter.fit(pages, 100f, 80f, 1f, tokens, shows = { true }).k)
+        val roundOnly = com.sidequest.widgetmaker.spec.TextNode("x", show = com.sidequest.widgetmaker.spec.Show(round = true))
+        assertTrue(com.sidequest.widgetmaker.spec.visible(roundOnly, 160, 160, round = true))
+        assertTrue(!com.sidequest.widgetmaker.spec.visible(roundOnly, 160, 160, round = false))
+    }
 }

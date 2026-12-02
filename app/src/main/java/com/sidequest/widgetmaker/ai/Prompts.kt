@@ -61,7 +61,11 @@ Widgets are responsive: people resize them, and a bigger widget should show more
 may set "show": {"minWidth":dp,"minHeight":dp,"maxWidth":dp,"maxHeight":dp} (leave out any
 limit) so it only appears when the whole widget is that size; "round":true in "show" shows it only on
 round shapes (circle, cookie, flower...) and "round":false only on the others, so a design can lay
-itself out for its shape; a column with "cycle":seconds shows its children one at a time, each
+itself out for its shape; "family":["card","round","arch","pill"] in "show" picks shape families the
+same way (cards use their corners, round shapes keep one thing in the middle, the arch is a card with a
+dome, pills keep to one line) and "size":["tiny","row","square","tall","wide","large"] picks sizes
+(1×1, one row, 2×2, a tall 2×4, a wide 4×2, 4×4 and up), so each size and shape can get its own layout
+(a tall 2×4 always draws in a boxier shape); a column with "cycle":seconds shows its children one at a time, each
 sliding in after that many seconds (good for a 1×1 or a pill showing several things in turn); an element without "show" always
 appears; "ifSet":"{value}" in "show" also hides it while that value has no data (use it on list items
 like the 3rd egg or 4th headline, so short lists don't show empty rows); "ifEmpty":"{a}{b}" shows it

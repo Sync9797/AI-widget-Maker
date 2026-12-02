@@ -108,11 +108,17 @@ data class Show(
     val ifEmpty: String? = null,
     /** Only on round shapes (circle, cookie, flower...) when true, only on the others when false; null on both. */
     val round: Boolean? = null,
+    /** Only on these shape families ("card", "round", "arch", "pill"; see [ShapeFamily]); null on all of them. */
+    val family: List<String>? = null,
+    /** Only at these sizes ("tiny", "row", "square", "tall", "wide", "large"; see [SizeClass]); null at all of them. */
+    val size: List<String>? = null,
 ) {
-    fun fits(width: Int, height: Int, round: Boolean = false) =
+    fun fits(width: Int, height: Int, family: ShapeFamily = ShapeFamily.card) =
         width >= minWidth && height >= minHeight &&
             (maxWidth == 0 || width <= maxWidth) && (maxHeight == 0 || height <= maxHeight) &&
-            (this.round == null || this.round == round)
+            (round == null || round == (family == ShapeFamily.round)) &&
+            (this.family == null || family.name in this.family) &&
+            (size == null || SizeClass.of(width, height).name in size)
 
     fun has(tokens: Tokens?): Boolean {
         tokens ?: return true
@@ -128,8 +134,41 @@ data class Show(
 }
 
 /** Whether [node] appears in a widget this size (and, with [tokens], whether its data is there). */
-fun visible(node: Node, width: Int, height: Int, tokens: Tokens? = null, round: Boolean = false) =
-    node.show?.let { it.fits(width, height, round) && it.has(tokens) } ?: true
+fun visible(node: Node, width: Int, height: Int, tokens: Tokens? = null, family: ShapeFamily = ShapeFamily.card) =
+    node.show?.let { it.fits(width, height, family) && it.has(tokens) } ?: true
+
+/**
+ * How a shape holds its content. Cards (rounded, squircle, leaf, ticket) use their corners and spread out; round
+ * shapes (circle, cookie, flower, puffy...) keep one thing in the middle and let the rest take turns; the arch is a
+ * card with a dome, its title curving along it; pills keep to one line.
+ */
+enum class ShapeFamily { card, round, arch, pill }
+
+/** A widget's size as the grid sees it, worked out from its size in dp (after scaling; see [of]). */
+enum class SizeClass {
+    /** 1×1. */
+    tiny,
+    /** One row: 2×1, 4×1. */
+    row,
+    /** 2×2 and the like. */
+    square,
+    /** 2×4: narrow and tall. */
+    tall,
+    /** 4×2: wide and short. */
+    wide,
+    /** 4×4 and bigger. */
+    large,
+    ;
+
+    companion object {
+        fun of(width: Int, height: Int): SizeClass = when {
+            height <= Shapes.ONE_ROW_MAX - 1 -> if (width <= Shapes.ONE_ROW_MAX - 1) tiny else row
+            width < 250 -> if (height >= 250) tall else square
+            height < 190 -> wide
+            else -> large
+        }
+    }
+}
 
 @Serializable
 @SerialName("column")

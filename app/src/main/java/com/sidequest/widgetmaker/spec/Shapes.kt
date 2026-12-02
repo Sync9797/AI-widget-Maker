@@ -256,6 +256,24 @@ object Shapes {
         WidgetShape.gem, WidgetShape.softBurst, WidgetShape.sunny,
     )
 
+    /** The boxier shapes: the only ones a tall 2×4 takes (see [isTall]). */
+    val BOXY_SHAPES = setOf(WidgetShape.rounded, WidgetShape.squircle, WidgetShape.leaf, WidgetShape.leafReverse, WidgetShape.ticket)
+
+    /** [shape]'s family: how it holds its content (see [ShapeFamily]). */
+    fun family(shape: WidgetShape): ShapeFamily = when (shape) {
+        WidgetShape.pill, WidgetShape.stadium -> ShapeFamily.pill
+        WidgetShape.arch -> ShapeFamily.arch
+        WidgetShape.puffy, WidgetShape.pebble -> ShapeFamily.round
+        in ROUND_SHAPES -> ShapeFamily.round
+        else -> ShapeFamily.card
+    }
+
+    /**
+     * Whether a widget's cell of [width]×[height] dp is a tall 2×4 (or 2×3): narrow, and at least twice as tall as
+     * it is wide. One UI's own 2×2 cells are already half again as tall as wide, so that alone isn't tall.
+     */
+    fun isTall(width: Int, height: Int): Boolean = width < 250 && height >= 330 && height >= width * 2f
+
     /** A [WidgetShape.sideCircle]'s round ends: their radius as a part of its side (their centers sit that far in from the corners). */
     const val SIDE_CIRCLE_END = 0.36f
 
@@ -273,6 +291,8 @@ object Shapes {
         var shape = shapeOverride ?: design.shape
         val maxH = look.pillMaxHeight
         if (maxH != null && height <= ONE_ROW_MAX) shape = WidgetShape.pill
+        // A tall 2×4 keeps to the boxier shapes: anything else draws as the rounded rectangle at this size.
+        if (isTall(width, height) && shape !in BOXY_SHAPES) shape = WidgetShape.rounded
         // A widget of two rows or more is as tall as One UI's own beside it: the height it's given less One UI's
         // margin above and below, centered (never so short that it would pass for one row). Its width is its cell's.
         if (look.squareCells && !fillHeight && shape in SQUARE_SHAPES && height > ONE_ROW_MAX) {

@@ -277,7 +277,7 @@ data class TextNode(
 /** Which text takes the playful display typeface (Fredoka), which a widget draws as a picture of the text. */
 object Display {
     /** From this size up, a single line is a hero number or word and takes the display face. */
-    const val MIN_SIZE = 20
+    const val MIN_SIZE = 24
 
     /** The display face runs a little wider than the phone's own. */
     const val WIDTH = 1.08f

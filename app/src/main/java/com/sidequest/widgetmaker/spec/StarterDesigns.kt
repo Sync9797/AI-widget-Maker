@@ -53,7 +53,7 @@ internal object StarterDesigns {
               {"type":"column","grow":true,"children":[
                {"type":"row","show":{"minHeight":150},"children":[
                 {"type":"spacer","grow":true},
-                ${badge("weather", "sunny", 40)},
+                {"type":"icon","name":"weather","size":56,"color":"$POP"},
                 {"type":"spacer","size":20,"show":{"minWidth":250}}]},
                {"type":"spacer","grow":true},
                {"type":"text","text":"{weather.temp}","size":32,"color":"$INK","weight":"light","maxLines":1},
@@ -937,7 +937,8 @@ internal object StarterDesigns {
             card("Coach brief", 14, """
             {"type":"column","tap":"health","children":[
              {"type":"row","verticalAlign":"center","children":[
-              ${badge("sparkle", "sunny", 14, "pop")},
+              {"type":"icon","name":"sparkle","size":18,"color":"$POP","show":{"maxHeight":129}},
+              ${badge("sparkle", "sunny", 14, "pop", ""","show":{"minHeight":130}""")},
               {"type":"text","text":"  {noop.coach.title}","size":15,"color":"$INK","weight":"bold","maxLines":1,"grow":true},
               {"type":"text","text":"{noop.coach.time}","size":10,"color":"$LIGHT","weight":"bold","chip":true,"tone":"strong","maxLines":1,"show":{"minWidth":250}}]},
              {"type":"text","text":"{noop.coach.1}","size":12,"color":"$SUB","maxLines":1,"show":{"maxHeight":129}},
@@ -1030,7 +1031,8 @@ internal object StarterDesigns {
             card("Commute", 14, """
             {"type":"column","tap":"commute","children":[
              {"type":"row","verticalAlign":"center","children":[
-              ${badge("car", "clover", 22, "strong")},
+              {"type":"row","tone":"strong","cornerRadius":22,"padding":10,"show":{"maxHeight":129},"children":[{"type":"icon","name":"car","size":22,"color":"$LIGHT"}]},
+              ${badge("car", "clover", 22, "strong", ""","show":{"minHeight":130}""")},
               {"type":"spacer","size":12},
               {"type":"column","grow":true,"children":[
                {"type":"text","text":"{traffic.commute}","size":28,"color":"$INK","weight":"light","maxLines":1},
@@ -1053,7 +1055,8 @@ internal object StarterDesigns {
             card("Local news", 14, """
             {"type":"column","tap":"news","children":[
              {"type":"row","verticalAlign":"center","children":[
-              ${badge("news", "cookie", 13, "strong")},
+              {"type":"icon","name":"news","size":16,"color":"$STRONG","tone":"strong","show":{"maxHeight":129}},
+              ${badge("news", "cookie", 13, "strong", ""","show":{"minHeight":130}""")},
               {"type":"text","text":"  Local","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
               {"type":"clock","format":"h:mm","size":11,"color":"$SUB","show":{"minWidth":250}}]},
              {"type":"spacer","size":6},
@@ -1072,7 +1075,8 @@ internal object StarterDesigns {
             card("Nearby events", 14, """
             {"type":"column","tap":"events","children":[
              {"type":"row","verticalAlign":"center","children":[
-              ${badge("ticket", "flower", 13, "pop")},
+              {"type":"icon","name":"ticket","size":16,"color":"$POP","show":{"maxHeight":129}},
+              ${badge("ticket", "flower", 13, "pop", ""","show":{"minHeight":130}""")},
               {"type":"text","text":"  Near you","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1}]},
              {"type":"spacer","size":6},
              {"type":"column","tone":"pop","cornerRadius":18,"padding":10,"show":{"ifSet":"{events.1}"},"children":[
@@ -1128,7 +1132,7 @@ internal object StarterDesigns {
             card("Battery", 16, """
             {"type":"column","verticalAlign":"center","tap":"battery","children":[
              {"type":"row","verticalAlign":"center","children":[
-              ${badge("bolt", "clover", 18, "strong")},
+              ${badge("bolt", "clover", 18, "strong", ""","show":{"minHeight":130}""")},
               {"type":"text","text":"  {battery}%","size":30,"color":"$INK","weight":"light","maxLines":1,"grow":true},
               {"type":"text","text":"{charging}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1,"show":{"ifSet":"{charging}"}}]},
              {"type":"spacer","size":8},
@@ -1187,8 +1191,8 @@ internal object StarterDesigns {
             """{"name":"Side Quest day","background":"$STRONG","cornerRadius":28,"padding":16,"root":
             {"type":"column","children":[
              {"type":"row","verticalAlign":"center","show":{"maxHeight":129},"children":[
-              ${badge("flame", "sunny", 18, "pop")},
-              {"type":"text","text":"  {mq.torches}","size":24,"color":"$LIGHT","weight":"light","maxLines":1,"grow":true},
+              {"type":"icon","name":"flame","size":24,"color":"$POP"},
+              {"type":"text","text":" {mq.torches}","size":24,"color":"$LIGHT","weight":"light","maxLines":1,"grow":true},
               {"type":"text","text":"{mq.steps}","size":12,"color":"$LSUB","maxLines":1}]},
              {"type":"column","grow":true,"show":{"minHeight":130},"children":[
               {"type":"row","verticalAlign":"center","children":[
@@ -1253,7 +1257,8 @@ internal object StarterDesigns {
             card("Side Quest progress", 14, """
             {"type":"column","children":[
              {"type":"row","verticalAlign":"center","children":[
-              ${badge("flame", "sunny", 15, "pop")},
+              {"type":"icon","name":"flame","size":20,"color":"$POP","show":{"maxHeight":129}},
+              ${badge("flame", "sunny", 15, "pop", ""","show":{"minHeight":130}""")},
               {"type":"text","text":"  {mq.torch.next}","size":20,"color":"$INK","weight":"light","maxLines":1,"grow":true},
               {"type":"text","text":"{mq.torches}","size":11,"color":"$LIGHT","weight":"bold","chip":true,"tone":"strong","maxLines":1,"show":{"minWidth":200}}]},
              {"type":"spacer","size":6},

@@ -593,7 +593,8 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
             }
         } else if (node.shape != null && (node.background != null || node.tone != null)) Box(
             // A badge: its shape drawn behind it, tinted, the column inside.
-            modifier = container(modifier, paint, null, 0, 0, null, node.height, node.indentStart, node.indentEnd),
+            modifier = container(modifier, paint, null, 0, 0, null, node.height, node.indentStart, node.indentEnd)
+                .let { m -> badgeSide(node, tokens, paint, fit)?.let { m.size(it.dp) } ?: m },
             contentAlignment = Alignment.Center,
         ) {
             Image(ImageProvider(ShapeBadge.bitmap(node.shape)), contentDescription = null, modifier = GlanceModifier.fillMaxSize(),
@@ -612,7 +613,8 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
         }
         is RowNode -> if (node.shape != null && (node.background != null || node.tone != null)) Box(
             // A badge: its shape drawn behind it, tinted, the row inside.
-            modifier = container(modifier, paint, null, 0, 0, null, node.height, node.indentStart, node.indentEnd),
+            modifier = container(modifier, paint, null, 0, 0, null, node.height, node.indentStart, node.indentEnd)
+                .let { m -> badgeSide(node, tokens, paint, fit)?.let { m.size(it.dp) } ?: m },
             contentAlignment = Alignment.Center,
         ) {
             Image(ImageProvider(ShapeBadge.bitmap(node.shape)), contentDescription = null, modifier = GlanceModifier.fillMaxSize(),
@@ -1167,6 +1169,29 @@ private fun tapLayer(context: Context, intent: android.content.Intent): android.
  * How much bigger a Meteocon is drawn than a classic icon of [size] dp: their art has room around it.
  * Only a touch, so the text under a big one keeps its room; small ones (in forecast rows) stay as designed.
  */
+/**
+ * A badge's side, in dp: its one icon, clock or short text plus its padding, as a square. Launchers stretch a
+ * fill-size image to the badge's parent unless the badge has a set size, so it always gets one when it can.
+ */
+private fun badgeSide(node: Node, tokens: Tokens, paint: Paint, fit: Fit): Float? {
+    val kids = when (node) {
+        is RowNode -> node.children.filter(fit::shows)
+        is ColumnNode -> node.children.filter(fit::shows)
+        else -> return null
+    }
+    val padding = when (node) { is RowNode -> node.padding; is ColumnNode -> node.padding; else -> 0 }
+    val inner = when (val only = kids.singleOrNull()) {
+        is IconNode -> {
+            val meteocon = paint.weatherIcons != com.sidequest.widgetmaker.spec.WeatherIcons.classic && Meteocons.nameFor(only, tokens) != null
+            only.size * (if (meteocon) mcScale(only.size) else 1f)
+        }
+        is ClockNode -> only.size * 1.25f
+        is TextNode -> maxOf(only.size * 1.25f, tokens.fill(only.text).length * only.size * 0.62f)
+        else -> return null
+    }
+    return (inner + 2 * padding) * paint.k
+}
+
 fun mcScale(size: Int): Float = if (size >= 24) 1.12f else 1f
 
 /** The corner radius launchers round widgets to (Android 12+), in dp, or null before then. */

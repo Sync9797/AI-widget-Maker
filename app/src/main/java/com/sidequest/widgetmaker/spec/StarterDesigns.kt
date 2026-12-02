@@ -141,6 +141,14 @@ internal object StarterDesigns {
          {"type":"text","text":"$value","size":$size,"color":"$INK","weight":"medium","align":"center","maxLines":1},
          {"type":"text","text":"$label","size":10,"color":"$SUB","align":"center","maxLines":1}]}"""
 
+    /** One NOOP number with its icon and what it is beside it (a page of a narrow one-row widget). */
+    private fun noopSingle(icon: String, value: String, label: String) = """
+        {"type":"row","align":"center","verticalAlign":"center","show":{"ifSet":"$value"},"children":[
+         {"type":"icon","name":"$icon","size":24,"color":"$POP"},
+         {"type":"column","children":[
+          {"type":"text","text":"  $value","size":18,"color":"$INK","weight":"bold","maxLines":1},
+          {"type":"text","text":"    $label","size":11,"color":"$SUB","maxLines":1}]}]}"""
+
     /** Two NOOP numbers side by side, each with its icon (a page of a pill). */
     private fun noopPair(i1: String, v1: String, l1: String, i2: String, v2: String, l2: String) = """
         {"type":"row","align":"center","verticalAlign":"center","children":[
@@ -838,8 +846,13 @@ internal object StarterDesigns {
               ${noopRing(0, 54, 7, 15, true)},${noopRing(1, 54, 7, 15, true)},${noopRing(2, 54, 7, 15, true)},
               ${noopStat("steps", "{health.steps}", "steps")},${noopStat("flame", "{health.kcal}", "kcal")},
               ${noopStat("moon", "{health.sleep}", "slept")},${noopStat("sparkle", "{noop.stress}", "{noop.stress.label}")}]},
-             {"type":"column","cycle":4,"align":"center","verticalAlign":"center","grow":true,"show":{"minWidth":130,"maxHeight":129},"children":[
-              {"type":"row","align":"center","verticalAlign":"center","children":[${noopRings(36, 5, 11, false)}]},
+             {"type":"column","cycle":4,"align":"center","verticalAlign":"center","grow":true,"show":{"minWidth":130,"maxWidth":249,"maxHeight":129},"children":[
+              {"type":"row","align":"center","verticalAlign":"center","children":[${noopRings(32, 5, 10, true)}]},
+              ${noopSingle("steps", "{health.steps}", "steps")},${noopSingle("flame", "{health.kcal}", "kcal")},
+              ${noopSingle("moon", "{health.sleep}", "slept")},${noopSingle("sparkle", "{noop.stress}", "stress · {noop.stress.label}")},
+              ${noopSingle("heart", "{health.heart.last}", "bpm · resting {health.restingHeart}")}]},
+             {"type":"column","cycle":4,"align":"center","verticalAlign":"center","grow":true,"show":{"minWidth":250,"maxHeight":129},"children":[
+              {"type":"row","align":"center","verticalAlign":"center","children":[${noopRings(32, 5, 10, true)}]},
               ${noopPair("steps", "{health.steps}", "steps", "flame", "{health.kcal}", "kcal")},
               ${noopPair("moon", "{health.sleep}", "slept", "sparkle", "{noop.stress}", "stress")},
               ${noopPair("heart", "{health.heart.last}", "bpm", "heart", "{health.restingHeart}", "resting")}]},

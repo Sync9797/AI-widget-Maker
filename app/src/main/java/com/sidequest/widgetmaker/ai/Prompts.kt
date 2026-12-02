@@ -127,7 +127,9 @@ Elements ("type" picks one; leave out any field to use its default):
   (give it "cornerRadius" and "padding"); text and icons in it take the color that reads on it. Use pop once or
   twice per widget at most. Tiles without a tone: "background" with the container color, "cornerRadius":16-18.
 - {"type":"map","height":120,"cornerRadius":16,"grow":false}   the Nearby traffic map: TomTom's map with live
-   traffic around home (needs traffic set up); "grow":true fills the room left
+   traffic around home (needs traffic set up); "grow":true fills the room left; or put "backdrop":"map" on the design (beside
+   "background") to make the map the whole widget's background, cut to its shape, with chips over it
+   ({map.traffic} is set once there's a map: show a hint with "ifEmpty":"{map.traffic}" until then)
 A widget can fill up like a battery: add "fill":{"value":"{battery}","color":"#FF9FD8CF",
 "levels":[{"from":0,"color":"#FFFF5C5C"},{"from":16,"color":"#FFFFB74D"}],"levelsUpTo":30} next to "root".
 The whole panel fills from the left up to the value (0-100) in the style's accent (the wallpaper color

@@ -29,6 +29,8 @@ data class WidgetDesign(
     val shape: WidgetShape = WidgetShape.rounded,
     /** The whole widget fills up to a value, like a battery (see [Fill]). */
     val fill: Fill? = null,
+    /** A picture behind everything, filling the panel and cut to its shape: "map" (the traffic map). */
+    val backdrop: String? = null,
     val root: Node,
 )
 

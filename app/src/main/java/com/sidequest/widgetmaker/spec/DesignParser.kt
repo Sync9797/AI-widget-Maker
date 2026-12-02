@@ -65,6 +65,7 @@ object DesignParser {
         background = Colors.orDefault(design.background, "#E61E1E2E"),
         cornerRadius = design.cornerRadius.coerceIn(0, 40),
         padding = design.padding.coerceIn(0, 32),
+        backdrop = design.backdrop?.takeIf { it == "map" },
         root = sanitize(design.root),
     )
 

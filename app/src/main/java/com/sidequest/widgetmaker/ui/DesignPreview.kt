@@ -184,6 +184,11 @@ fun DesignPreview(
                             )
                         }
                     }
+                    if (design.backdrop == "map" && tokens.feeds["map.traffic"] != null) {
+                        val stamp = tokens.feeds["map.traffic"]
+                        val backdrop = remember(panel, stamp) { com.sidequest.widgetmaker.widget.MapBackdrop.build(context, panel)?.asImageBitmap() }
+                        backdrop?.let { Image(it, contentDescription = "Traffic map", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+                    }
                     art.edge?.let { edge ->
                         Image(remember(edge) { edge.asImageBitmap() }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }

@@ -165,6 +165,13 @@ internal object StarterDesigns {
           {"type":"text","text":"{health.heart.mid}","size":10,"color":"$SUB","grow":true,"align":"center","maxLines":1},
           {"type":"text","text":"{health.heart.end}","size":10,"color":"$SUB","maxLines":1}]}""" else ""}]}"""
 
+    /** The drive time as a chip over the traffic map: the car, the minutes and the delay when there is one. */
+    private fun trafficChip(size: Int, delayShow: String = "") = """
+        {"type":"row","verticalAlign":"center","background":"$SOFT","cornerRadius":16,"padding":7,"show":{"ifSet":"{traffic.commute}"},"children":[
+         {"type":"icon","name":"car","size":${size + 2},"color":"$STRONG"},
+         {"type":"text","text":" {traffic.commute}","size":$size,"color":"$INK","weight":"bold","maxLines":1},
+         {"type":"text","text":"  {traffic.delay}","size":${size - 2},"color":"$SUB","weight":"bold","maxLines":1,"show":{"ifSet":"{traffic.delay}"$delayShow}}]}"""
+
     /**
      * Upcoming event [n] as a tile: its time in a chip (the first in the pop color), the title and its day. It opens
      * the event. [minHeight] hides it on small widgets.
@@ -1051,16 +1058,22 @@ internal object StarterDesigns {
         ),
         Triple(
             "Nearby traffic", "A live traffic map around your home.",
-            card("Nearby traffic", 6, """
+            card("Nearby traffic", 10, """
             {"type":"column","tap":"commute","children":[
-             {"type":"map","grow":true,"cornerRadius":22},
-             {"type":"column","show":{"minHeight":130,"ifSet":"{traffic.commute}"},"children":[
-              {"type":"spacer","size":6},
-              {"type":"row","verticalAlign":"center","background":"$TILE","cornerRadius":20,"padding":8,"children":[
-               {"type":"icon","name":"car","size":16,"color":"$STRONG","tone":"strong"},
-               {"type":"text","text":"  {traffic.commute} to {traffic.to}","size":13,"color":"$INK","weight":"bold","maxLines":1,"grow":true},
-               {"type":"text","text":"{traffic.delay}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1,"show":{"ifSet":"{traffic.delay}"}}]}]},
-             {"type":"text","text":"{traffic.distance}","size":11,"color":"$SUB","align":"center","maxLines":1,"show":{"minHeight":300}}]}"""),
+             {"type":"column","grow":true,"align":"center","verticalAlign":"center","show":{"ifEmpty":"{map.traffic}"},"children":[
+              {"type":"icon","name":"car","size":28,"color":"$POP"},
+              {"type":"text","text":"Add a TomTom key and your home in Data sources","size":12,"color":"$SUB","align":"center","maxLines":3}]},
+             {"type":"column","grow":true,"show":{"ifSet":"{map.traffic}","family":["card","arch"]},"children":[
+              {"type":"row","children":[${trafficChip(13)},{"type":"spacer","grow":true}]},
+              {"type":"spacer","grow":true},
+              {"type":"row","verticalAlign":"center","background":"$SOFT","cornerRadius":18,"padding":8,"show":{"size":["large","tall"],"ifSet":"{traffic.to}"},"children":[
+               {"type":"icon","name":"pin","size":14,"color":"$STRONG"},
+               {"type":"text","text":" {traffic.to}","size":12,"color":"$INK","weight":"bold","maxLines":1,"grow":true},
+               {"type":"text","text":"{traffic.distance}","size":11,"color":"$SUB","maxLines":1}]}]},
+             {"type":"column","grow":true,"align":"center","verticalAlign":"bottom","show":{"ifSet":"{map.traffic}","family":["round"]},"children":[
+              ${trafficChip(14, ""","size":["large"]""")}]},
+             {"type":"row","grow":true,"verticalAlign":"center","show":{"ifSet":"{map.traffic}","family":["pill"]},"children":[
+              {"type":"spacer","grow":true},${trafficChip(12)}]}]}""", ""","backdrop":"map""""),
         ),
 
         // Battery

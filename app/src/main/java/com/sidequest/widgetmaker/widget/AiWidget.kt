@@ -476,6 +476,12 @@ private fun DesignWidget(
                     )
                 }
             }
+            // A design with a backdrop (the traffic map) fills the panel with it, cut to its shape.
+            if (design.backdrop == "map" && tokens.feeds["map.traffic"] != null) {
+                MapBackdrop.build(context, panel)?.let {
+                    Image(ImageProvider(it), contentDescription = "Traffic map", modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                }
+            }
             art.edge?.let {
                 Image(ImageProvider(it), contentDescription = null, modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             }

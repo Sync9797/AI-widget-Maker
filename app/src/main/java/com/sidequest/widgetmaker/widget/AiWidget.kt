@@ -482,7 +482,7 @@ private fun DesignWidget(
             AndroidRemoteViews(remoteViews = tapLayer(context, open), modifier = GlanceModifier.fillMaxSize())
             // A scrolling list runs right down to a curved bottom edge, cut off along the curve (see Shapes.listFlows).
             // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
-            val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV)
+            val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
             val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
             val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
             val padBottom = if (flows) 0 else panel.padV
@@ -492,7 +492,7 @@ private fun DesignWidget(
                 GlanceModifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp),
             ) {
                 // Size rules see the widget as it is before scaling, so a scaled 2×2 stays a 2×2 layout.
-                val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom)
+                val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
                 val phoneText = PhoneText(context)
                 // Sized to fit the panel: shrunk if it's too tall, long texts in crowded rows cut short with "…".
                 val fitted = com.sidequest.widgetmaker.spec.Fitter.fit(
@@ -561,7 +561,20 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
     } ?: base
     when (node) {
         // A scrolling list: the launcher scrolls it (a ListView underneath), one row per child.
-        is ColumnNode -> if (node.scroll) androidx.glance.appwidget.lazy.LazyColumn(
+        // Pages one at a time: a flipper the launcher steps through by itself, each page sliding in from the left.
+        is ColumnNode -> if (node.cycle > 0) AndroidRemoteViews(
+            remoteViews = android.widget.RemoteViews(context.packageName, R.layout.cycle_pages).apply {
+                setInt(R.id.cycle_pages, "setFlipInterval", node.cycle * 1000)
+            },
+            containerViewId = R.id.cycle_pages,
+            modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
+        ) {
+            node.children.filter(fit::shows).forEach { child ->
+                Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment(horizontal(node.align), vertical(node.verticalAlign))) {
+                    GlanceNode(child, tokens, paint.inside(node.tone), fit)
+                }
+            }
+        } else if (node.scroll) androidx.glance.appwidget.lazy.LazyColumn(
             modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
             horizontalAlignment = horizontal(node.align),
         ) {
@@ -1037,8 +1050,8 @@ fun clockRole(node: ClockNode) = node.tone?.let { Role.toned(Role.Text, it) } ?:
 /** An upright capsule's width, as a part of its height. */
 const val CAPSULE_WIDTH = 0.42f
 
-data class Fit(val width: Int, val height: Int, val tokens: Tokens? = null, val inner: Int = height) {
-    fun shows(node: Node) = visible(node, width, height, tokens)
+data class Fit(val width: Int, val height: Int, val tokens: Tokens? = null, val inner: Int = height, val round: Boolean = false) {
+    fun shows(node: Node) = visible(node, width, height, tokens, round)
 }
 
 /**

@@ -38,6 +38,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -187,13 +189,13 @@ fun DesignPreview(
                     }
                     // A scrolling list runs down to a curved bottom edge, cut off along it, as on the home screen.
                     // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
-                    val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV)
+                    val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
                     val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
                     val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
                     val padBottom = if (flows) 0 else panel.padV
                     val outline = if (flows) com.sidequest.widgetmaker.widget.ShapeOutline.of(panel, panel.padH * k, panel.padTop * k, 6f) else null
                     Box(Modifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp)) {
-                        val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom)
+                        val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
                         val phoneText = remember { com.sidequest.widgetmaker.widget.PhoneText(context) }
                         // Sized to fit, as on the home screen (see Fitter).
                         val fitted = remember(design, panel, k, tokens) {
@@ -219,7 +221,7 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
         return
     }
     when (node) {
-        is ColumnNode -> Column(
+        is ColumnNode -> if (node.cycle > 0) CyclePages(node, tokens, paint, fit, modifier) else Column(
             modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd)
                 .then(if (node.scroll) Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             horizontalAlignment = when (node.align) {
@@ -585,3 +587,35 @@ private fun weight(weight: Weight) = when (weight) {
     Weight.medium -> FontWeight.Medium
     Weight.bold -> FontWeight.Bold
 }
+
+/** A column's pages one at a time, each sliding in from the left after [ColumnNode.cycle] seconds, as on the home screen. */
+@Composable
+private fun CyclePages(node: ColumnNode, tokens: Tokens, paint: PreviewPaint, fit: Fit, modifier: Modifier) {
+    val pages = node.children.filter(fit::shows)
+    if (pages.isEmpty()) return
+    var page by remember(pages.size) { mutableIntStateOf(0) }
+    LaunchedEffect(pages.size, node.cycle) {
+        while (true) {
+            delay(node.cycle * 1000L)
+            page = (page + 1) % pages.size
+        }
+    }
+    androidx.compose.animation.AnimatedContent(
+        targetState = page.coerceIn(0, pages.lastIndex),
+        modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
+        transitionSpec = {
+            (androidx.compose.animation.slideInHorizontally { -it } togetherWith androidx.compose.animation.slideOutHorizontally { it })
+        },
+        label = "pages",
+    ) { i ->
+        Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = when (node.align) {
+                HAlign.start -> Alignment.CenterStart
+                HAlign.center -> Alignment.Center
+                HAlign.end -> Alignment.CenterEnd
+            },
+        ) { PreviewNode(pages[i], tokens, paint.inside(node.tone), fit, Modifier) }
+    }
+}
+

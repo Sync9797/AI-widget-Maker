@@ -78,6 +78,7 @@ class TapsTest {
             "Sleep" to TapKind.health,
             "Heart rate" to TapKind.health,
             "NOOP rings" to TapKind.health,
+            "NOOP dashboard" to TapKind.health,
             "Stress" to TapKind.health,
             "Coach brief" to TapKind.health,
             "Daily briefing" to TapKind.weather,

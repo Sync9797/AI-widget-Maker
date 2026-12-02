@@ -106,10 +106,13 @@ data class Show(
     val ifSet: String? = null,
     /** Only when these values are all empty, like "{calendar.soon}{music.playing}" (for "otherwise" parts). */
     val ifEmpty: String? = null,
+    /** Only on round shapes (circle, cookie, flower...) when true, only on the others when false; null on both. */
+    val round: Boolean? = null,
 ) {
-    fun fits(width: Int, height: Int) =
+    fun fits(width: Int, height: Int, round: Boolean = false) =
         width >= minWidth && height >= minHeight &&
-            (maxWidth == 0 || width <= maxWidth) && (maxHeight == 0 || height <= maxHeight)
+            (maxWidth == 0 || width <= maxWidth) && (maxHeight == 0 || height <= maxHeight) &&
+            (this.round == null || this.round == round)
 
     fun has(tokens: Tokens?): Boolean {
         tokens ?: return true
@@ -125,8 +128,8 @@ data class Show(
 }
 
 /** Whether [node] appears in a widget this size (and, with [tokens], whether its data is there). */
-fun visible(node: Node, width: Int, height: Int, tokens: Tokens? = null) =
-    node.show?.let { it.fits(width, height) && it.has(tokens) } ?: true
+fun visible(node: Node, width: Int, height: Int, tokens: Tokens? = null, round: Boolean = false) =
+    node.show?.let { it.fits(width, height, round) && it.has(tokens) } ?: true
 
 @Serializable
 @SerialName("column")
@@ -147,6 +150,11 @@ data class ColumnNode(
      * it takes the room that's left; each child is one row of the list. One per widget at most.
      */
     val scroll: Boolean = false,
+    /**
+     * Seconds between pages, or 0 for none: each child is then a page of its own, shown one at a time and sliding
+     * on to the next by itself (a small widget showing a few things in turn). Give each page the same height.
+     */
+    val cycle: Int = 0,
     /** Expressive's emphasis: "strong" (the deep tone of the phone's main color) or "pop" (its second color). */
     val tone: Tone? = null,
     override val grow: Boolean = false,

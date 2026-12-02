@@ -76,6 +76,7 @@ object DesignParser {
             maxHeight = it.maxHeight.coerceIn(0, 1000),
             ifSet = it.ifSet?.take(60),
             ifEmpty = it.ifEmpty?.take(80),
+            round = it.round,
         )
     }
 
@@ -102,6 +103,8 @@ object DesignParser {
             height = node.height.coerceIn(0, 400),
             indentStart = node.indentStart.coerceIn(0, 200),
             indentEnd = node.indentEnd.coerceIn(0, 200),
+            // A page at least two seconds, so it can be read.
+            cycle = if (node.cycle <= 0) 0 else node.cycle.coerceIn(2, 60),
         )
         is RowNode -> node.copy(
             show = sanitize(node.show),

@@ -130,7 +130,7 @@ fun DesignPreview(
     // Read each time, so previews follow Settings → Widget look as soon as it changes.
     val store = remember { DesignStore(context) }
     val usedLook = look ?: store.look
-    val panel = Shapes.panel(size.width.value.toInt(), size.height.value.toInt(), design, usedLook, shape)
+    val panel = com.sidequest.widgetmaker.widget.ShapeOutline.safe(Shapes.panel(size.width.value.toInt(), size.height.value.toInt(), design, usedLook, shape))
     // The same panel the home screen widget gets (in the preview, One UI assumes the middle of the screen).
     val mood = com.sidequest.widgetmaker.spec.WeatherMood.forDesign(design, usedLook, tokens.feeds, System.currentTimeMillis())
     val sky = if (theme == WidgetTheme.timeOfDay) com.sidequest.widgetmaker.spec.Sky.of(tokens.feeds, System.currentTimeMillis()) else null
@@ -189,13 +189,13 @@ fun DesignPreview(
                     }
                     // A scrolling list runs down to a curved bottom edge, cut off along it, as on the home screen.
                     // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
-                    val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
+                    val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, family = com.sidequest.widgetmaker.spec.Shapes.family(panel.shape))
                     val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
                     val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
                     val padBottom = if (flows) 0 else panel.padV
                     val outline = if (flows) com.sidequest.widgetmaker.widget.ShapeOutline.of(panel, panel.padH * k, panel.padTop * k, 6f) else null
                     Box(Modifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp)) {
-                        val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
+                        val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom, family = com.sidequest.widgetmaker.spec.Shapes.family(panel.shape))
                         val phoneText = remember { com.sidequest.widgetmaker.widget.PhoneText(context) }
                         // Sized to fit, as on the home screen (see Fitter).
                         val fitted = remember(design, panel, k, tokens) {

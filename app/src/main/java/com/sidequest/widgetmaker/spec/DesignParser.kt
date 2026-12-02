@@ -77,6 +77,8 @@ object DesignParser {
             ifSet = it.ifSet?.take(60),
             ifEmpty = it.ifEmpty?.take(80),
             round = it.round,
+            family = it.family?.filter { f -> ShapeFamily.entries.any { e -> e.name == f } }?.take(4)?.ifEmpty { null },
+            size = it.size?.filter { f -> SizeClass.entries.any { e -> e.name == f } }?.take(6)?.ifEmpty { null },
         )
     }
 

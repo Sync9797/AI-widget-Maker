@@ -439,7 +439,8 @@ private fun DesignWidget(
         Shapes.isLandscape(size.width.value.toInt(), size.height.value.toInt(), sizes),
         context.resources.configuration.smallestScreenWidthDp,
     )
-    val panel = Shapes.panel(size.width.value.toInt(), size.height.value.toInt(), design, rounded, shape, fill)
+    // Round shapes take their padding from their own outline, so nothing spills over a petal or a scallop.
+    val panel = ShapeOutline.safe(Shapes.panel(size.width.value.toInt(), size.height.value.toInt(), design, rounded, shape, fill))
     val mood = com.sidequest.widgetmaker.spec.WeatherMood.forDesign(design, look, tokens.feeds, System.currentTimeMillis())
     val art = PanelArt.build(context, theme, panel, look, onScreen, mood, tokens.feeds)
     // On a bigger screen (an open foldable) the content can grow with the widget.
@@ -482,7 +483,7 @@ private fun DesignWidget(
             AndroidRemoteViews(remoteViews = tapLayer(context, open), modifier = GlanceModifier.fillMaxSize())
             // A scrolling list runs right down to a curved bottom edge, cut off along the curve (see Shapes.listFlows).
             // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
-            val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
+            val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, family = com.sidequest.widgetmaker.spec.Shapes.family(panel.shape))
             val flows = com.sidequest.widgetmaker.spec.Shapes.listFlows(design.root, panel, shown::shows)
             val root = if (flows) com.sidequest.widgetmaker.spec.Shapes.keepBesideList(design.root, panel.padV, shown::shows) else design.root
             val padBottom = if (flows) 0 else panel.padV
@@ -492,7 +493,7 @@ private fun DesignWidget(
                 GlanceModifier.fillMaxSize().padding(start = (panel.padH * k).dp, end = (panel.padH * k).dp, top = (panel.padTop * k).dp, bottom = (padBottom * k).dp),
             ) {
                 // Size rules see the widget as it is before scaling, so a scaled 2×2 stays a 2×2 layout.
-                val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom, round = panel.shape in com.sidequest.widgetmaker.spec.Shapes.ROUND_SHAPES)
+                val fit = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - padBottom, family = com.sidequest.widgetmaker.spec.Shapes.family(panel.shape))
                 val phoneText = PhoneText(context)
                 // Sized to fit the panel: shrunk if it's too tall, long texts in crowded rows cut short with "…".
                 val fitted = com.sidequest.widgetmaker.spec.Fitter.fit(
@@ -1050,8 +1051,11 @@ fun clockRole(node: ClockNode) = node.tone?.let { Role.toned(Role.Text, it) } ?:
 /** An upright capsule's width, as a part of its height. */
 const val CAPSULE_WIDTH = 0.42f
 
-data class Fit(val width: Int, val height: Int, val tokens: Tokens? = null, val inner: Int = height, val round: Boolean = false) {
-    fun shows(node: Node) = visible(node, width, height, tokens, round)
+data class Fit(
+    val width: Int, val height: Int, val tokens: Tokens? = null, val inner: Int = height,
+    val family: com.sidequest.widgetmaker.spec.ShapeFamily = com.sidequest.widgetmaker.spec.ShapeFamily.card,
+) {
+    fun shows(node: Node) = visible(node, width, height, tokens, family)
 }
 
 /**

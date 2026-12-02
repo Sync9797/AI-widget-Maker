@@ -6,6 +6,9 @@ import android.graphics.Paint
 import android.util.LruCache
 import com.sidequest.widgetmaker.spec.Outline
 import com.sidequest.widgetmaker.spec.Panel
+import com.sidequest.widgetmaker.spec.ShapeFamily
+import com.sidequest.widgetmaker.spec.Shapes
+import com.sidequest.widgetmaker.spec.WidgetShape
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -24,7 +27,10 @@ object ShapeOutline {
 
     private val cache = LruCache<Panel, Edges>(16)
 
-    private fun edges(panel: Panel): Edges = cache.get(panel) ?: run {
+    // Keyed by what the outline depends on (shape, size, corners), not the padding.
+    private fun edges(panel: Panel): Edges = panel.copy(padH = 0, padV = 0, padTop = 0).let { key -> cache.get(key) ?: edgesOf(key) }
+
+    private fun edgesOf(panel: Panel): Edges = run {
         val w = max(1, ceil(panel.width * SCALE).toInt())
         val h = max(1, ceil(panel.height * SCALE).toInt())
         val mask = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8)
@@ -49,6 +55,45 @@ object ShapeOutline {
         mask.recycle()
         Edges(left, right).also { cache.put(panel, it) }
     }
+
+    /**
+     * [panel] with its padding taken from its own outline, for the round shapes (circle, cookie, flower, puffy...):
+     * the content gets the biggest box centered in the shape that stays [margin] dp clear of it everywhere, so text
+     * and rings never spill over a petal or a scallop, however deep its dips. Other shapes are returned as they are.
+     * The box may be wider than tall (a line of text wants width), but no more than [MAX_ASPECT] times.
+     */
+    fun safe(panel: Panel, margin: Float = 5f): Panel {
+        if (Shapes.family(panel.shape) != ShapeFamily.round || panel.shape == WidgetShape.sideCircle) return panel
+        val e = edges(panel)
+        val rows = e.left.size
+        val cx = panel.width * SCALE / 2f
+        val cy = rows / 2f
+        var best = 0f
+        var bestHw = 0f
+        var bestHh = 0f
+        var hw = Float.MAX_VALUE
+        var hh = 0
+        // Grow the box a line at a time up and down from the middle; its width is what the narrowest line allows.
+        while (hh < rows / 2) {
+            hh++
+            val top = (cy - hh).toInt()
+            val bottom = (cy + hh).toInt().coerceAtMost(rows - 1)
+            for (y in intArrayOf(top, bottom)) {
+                if (e.right[y] < 0f) { hw = 0f; break }
+                hw = min(hw, min(cx - e.left[y] * SCALE, e.right[y] * SCALE - cx))
+            }
+            if (hw <= 0f) break
+            val w = min(hw, hh * MAX_ASPECT)
+            if (w * hh > best) { best = w * hh; bestHw = w; bestHh = hh.toFloat() }
+        }
+        if (best <= 0f) return panel
+        val padH = ceil((cx - bestHw) / SCALE + margin).toInt()
+        val padTop = ceil((cy - bestHh) / SCALE + margin).toInt()
+        return panel.copy(padH = padH, padTop = padTop, padV = padTop)
+    }
+
+    /** The widest a round shape's content box gets for its height. */
+    private const val MAX_ASPECT = 1.5f
 
     /**
      * [panel]'s inside in its content area's coordinates: the content starts [left] dp in and [top] dp down, and

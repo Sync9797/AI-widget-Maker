@@ -591,6 +591,14 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
                     GlanceNode(child, tokens, paint.inside(node.tone), fit, wide)
                 }
             }
+        } else if (node.shape != null && (node.background != null || node.tone != null)) Box(
+            // A badge: its shape drawn behind it, tinted, the column inside.
+            modifier = container(modifier, paint, null, 0, 0, null, node.height, node.indentStart, node.indentEnd),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(ImageProvider(ShapeBadge.bitmap(node.shape)), contentDescription = null, modifier = GlanceModifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(paint(Role.toned(Role.Container, node.tone), node.background ?: "#FF2F5C9E")))
+            GlanceNode(node.copy(shape = null, background = null, tone = null, height = 0, indentStart = 0, indentEnd = 0, grow = false), tokens, paint.inside(node.tone), fit)
         } else Column(
             modifier = container(modifier, paint, node.background, node.cornerRadius, node.padding, node.tone, node.height, node.indentStart, node.indentEnd),
             horizontalAlignment = horizontal(node.align),
@@ -602,7 +610,15 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
                 GlanceNode(child, tokens, paint.inside(node.tone), fit, if (child.grow) GlanceModifier.defaultWeight().then(wide) else wide)
             }
         }
-        is RowNode -> Row(
+        is RowNode -> if (node.shape != null && (node.background != null || node.tone != null)) Box(
+            // A badge: its shape drawn behind it, tinted, the row inside.
+            modifier = container(modifier, paint, null, 0, 0, null, node.height, node.indentStart, node.indentEnd),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(ImageProvider(ShapeBadge.bitmap(node.shape)), contentDescription = null, modifier = GlanceModifier.fillMaxSize(),
+                contentScale = ContentScale.FillBounds, colorFilter = ColorFilter.tint(paint(Role.toned(Role.Container, node.tone), node.background ?: "#FF2F5C9E")))
+            GlanceNode(node.copy(shape = null, background = null, tone = null, height = 0, indentStart = 0, indentEnd = 0, grow = false), tokens, paint.inside(node.tone), fit)
+        } else Row(
             // A row whose parts share out the space must span the width (launchers don't stretch rows themselves).
             modifier = container(
                 if (!node.grow && node.children.any { it.grow }) modifier.fillMaxWidth() else modifier,
@@ -625,6 +641,22 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
                 node.chip -> modifier.background(paint(chipRole(node), "#262FA7B8")).cornerRadius((node.size * paint.k).dp)
                     .padding(horizontal = (9 * paint.k).dp, vertical = (4 * paint.k).dp)
                 else -> modifier
+            }
+            // A hero number or word in the playful display face, drawn as a picture and tinted to the theme.
+            if (com.sidequest.widgetmaker.spec.Display.applies(node)) {
+                val drawn = DisplayText.draw(context, tokens.fill(node.text), node.size * paint.k)
+                val picture: @Composable (GlanceModifier) -> Unit = { m ->
+                    Image(
+                        provider = ImageProvider(drawn.bitmap),
+                        contentDescription = tokens.fill(node.text),
+                        modifier = m.width(drawn.widthDp.dp).height(drawn.heightDp.dp),
+                        colorFilter = ColorFilter.tint(paint(role, color)),
+                    )
+                }
+                // Growing to fill its room, it sits in it as text would, by its alignment.
+                if (node.grow) Box(modifier, contentAlignment = Alignment(horizontal(node.align), Alignment.Vertical.CenterVertically)) { picture(GlanceModifier) }
+                else picture(modifier)
+                return
             }
             // A line too wide for its room: the home screen shrinks it to fit, measuring it itself.
             if (node.autoFit && !node.highlight) {

@@ -60,7 +60,7 @@ internal object ShapedLayouts {
     /** A page with an icon over a value. */
     private fun iconPage(icon: String, value: String, under: String? = null, ifSet: String? = null, live: String? = null) = """
         {"type":"column","align":"center"${show(ifSet)},"children":[
-         {"type":"icon","name":"$icon"${if (live != null) ""","live":"$live"""" else ""},"size":44,"color":"$POP"},
+         {"type":"row","background":"$TILE","shape":"sunny","padding":9,"children":[{"type":"icon","name":"$icon"${if (live != null) ""","live":"$live"""" else ""},"size":34,"color":"$POP"}]},
          {"type":"text","text":"$value","size":26,"color":"$INK","weight":"light","align":"center","maxLines":1}${if (under != null) """,
          {"type":"text","text":"$under","size":11,"color":"$SUB","align":"center","maxLines":1}""" else ""}]}"""
 

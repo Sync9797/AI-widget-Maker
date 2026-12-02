@@ -118,6 +118,10 @@ Elements ("type" picks one; leave out any field to use its default):
 - progress can be a level meter: "segments":2-10 blocks that fill up, "vertical":true stacks them ("height" is then
    the meter's height); "vertical":true without segments is an upright capsule "height" tall that fills from the
    bottom, with "text" (like "{devices.1.num}") in a small pill at its top
+- text can set "font":"display" (a round, playful face for hero numbers and words) or "font":"system"; left
+  out, one big line (24 and up) is display. Rows and columns with a background can set "shape" ("cookie",
+  "flower", "sunny", "circle", "clover", "softBurst", "puffy"...) to be a badge of that outline instead of a
+  rounded rectangle: put an icon or a date in one, with some padding, for a playful touch.
 - chart can be "style":"range" (a high/low band, see the weather days) or "style":"ticks": fine bars like a sound meter ({weather.hours.temps} is the next 12 hours' temperatures)
 - text can be a "chip":true: a small pill behind it (dates like "03", times, tags)
 - a row can be "stretch":true (with "grow"): its parts are as tall as the row, so tiles side by side end on one line

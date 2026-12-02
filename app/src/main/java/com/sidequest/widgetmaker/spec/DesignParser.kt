@@ -128,6 +128,7 @@ object DesignParser {
             levels = sanitize(node.levels),
             tap = node.tap?.take(80),
             text = node.text.take(200),
+            font = node.font?.takeIf { it == "display" || it == "system" },
             size = node.size.coerceIn(8, 72),
             color = Colors.orDefault(node.color, "#FFFFFFFF"),
             maxLines = node.maxLines.coerceIn(1, 20),

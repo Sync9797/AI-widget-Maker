@@ -201,6 +201,8 @@ data class ColumnNode(
     val cycle: Int = 0,
     /** Expressive's emphasis: "strong" (the deep tone of the phone's main color) or "pop" (its second color). */
     val tone: Tone? = null,
+    /** Its background's outline instead of a rounded rectangle: "cookie", "flower", "sunny", "circle"... (a badge). */
+    val shape: WidgetShape? = null,
     override val grow: Boolean = false,
     override val show: Show? = null,
     override val tap: String? = null,
@@ -224,6 +226,8 @@ data class RowNode(
     val stretch: Boolean = false,
     /** Expressive's emphasis: "strong" (the deep tone of the phone's main color) or "pop" (its second color). */
     val tone: Tone? = null,
+    /** Its background's outline instead of a rounded rectangle: "cookie", "flower", "sunny", "circle"... (a badge). */
+    val shape: WidgetShape? = null,
     override val grow: Boolean = false,
     override val show: Show? = null,
     override val tap: String? = null,
@@ -260,10 +264,30 @@ data class TextNode(
     val chip: Boolean = false,
     /** Expressive's emphasis: "strong" (the deep tone of the phone's main color) or "pop" (its second color). */
     val tone: Tone? = null,
+    /**
+     * The typeface: "display" (the round, playful one big numbers use) or "system" (the phone's own). Left out,
+     * one big line (24 sp and up) is display and the rest is system; see [Display].
+     */
+    val font: String? = null,
     override val grow: Boolean = false,
     override val show: Show? = null,
     override val tap: String? = null,
 ) : Node
+
+/** Which text takes the playful display typeface (Fredoka), which a widget draws as a picture of the text. */
+object Display {
+    /** From this size up, a single line is a hero number or word and takes the display face. */
+    const val MIN_SIZE = 24
+
+    /** The display face runs a little wider than the phone's own. */
+    const val WIDTH = 1.08f
+
+    fun applies(node: TextNode): Boolean = when (node.font) {
+        "display" -> !node.chip && !node.highlight
+        "system" -> false
+        else -> node.size >= MIN_SIZE && node.maxLines == 1 && !node.chip && !node.highlight && !node.autoFit
+    }
+}
 
 /**
  * A month's calendar, like One UI's: the month's name, the days of the week, and its days in weeks, today

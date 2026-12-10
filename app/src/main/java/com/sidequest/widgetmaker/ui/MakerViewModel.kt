@@ -448,6 +448,20 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(sources = feeds.settings) }
     }
 
+    /** Addresses picked from the suggestions, by their text: saving uses them as they are, with no second lookup. */
+    private val pickedAddresses = mutableMapOf<String, Place>()
+
+    /** Address suggestions for [text] (empty without a TomTom key, under 3 letters, or when the lookup fails). */
+    suspend fun suggestAddresses(text: String, tomtomKey: String): List<Place> {
+        if (text.trim().length < 3 || tomtomKey.isBlank()) return emptyList()
+        val s = feeds.settings
+        return runCatching { feeds.suggestAddresses(text, tomtomKey, s.place ?: s.home) }.getOrDefault(emptyList())
+    }
+
+    fun pickAddress(place: Place) {
+        pickedAddresses[place.name] = place
+    }
+
     fun saveSources(form: SourcesForm) {
         if (_state.value.sourcesBusy) return
         _state.update { it.copy(sourcesBusy = true, sourcesStatus = "Saving…") }
@@ -457,6 +471,7 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
             suspend fun lookup(text: String, current: Place?, label: String, find: suspend (String) -> Place?): Place? {
                 if (text.isBlank()) return null
                 if (current != null && current.name == text.trim()) return current
+                pickedAddresses[text.trim()]?.let { return it }
                 return runCatching { find(text) }.getOrNull()
                     ?: run { problems += "Couldn't find $label “${text.trim()}”."; current }
             }

@@ -304,6 +304,23 @@ object FeedParsers {
             Place(name, lat, lon)
         }.distinctBy { it.name }
 
+    /**
+     * Every place in a Photon (OpenStreetMap) search answer, as one-line addresses: "12 Elm St, Lynchburg, VA 24501"
+     * (house number and street, or the place's name, then town, state and postcode).
+     */
+    fun photonPlaces(body: String): List<Place> =
+        ((json.parseToJsonElement(body).obj()["features"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { f ->
+            val coords = f.obj()["geometry"].obj()["coordinates"] as? JsonArray ?: return@mapNotNull null
+            val lon = coords.getOrNull(0).double() ?: return@mapNotNull null
+            val lat = coords.getOrNull(1).double() ?: return@mapNotNull null
+            val p = f.obj()["properties"].obj()
+            val street = listOfNotNull(p["housenumber"].str(), p["street"].str()).joinToString(" ").ifBlank { null }
+            val first = street ?: p["name"].str() ?: return@mapNotNull null
+            val town = p["city"].str() ?: p["town"].str() ?: p["village"].str() ?: p["county"].str()
+            val region = listOfNotNull(p["state"].str(), p["postcode"].str()).joinToString(" ").ifBlank { null }
+            Place(listOfNotNull(first, town?.takeIf { it != first }, region).joinToString(", "), lat, lon)
+        }.distinctBy { it.name }
+
     /** TomTom route summary. [to] names where the trip goes ("Home" or "Work"). */
     fun traffic(body: String, to: String, miles: Boolean): Map<String, String> {
         val route = (json.parseToJsonElement(body).obj()["routes"] as? JsonArray)?.firstOrNull().obj()

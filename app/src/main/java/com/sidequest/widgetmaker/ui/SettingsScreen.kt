@@ -435,43 +435,52 @@ private fun Field(
 }
 
 /**
- * An address field that suggests addresses as you type (from TomTom, with the key entered above), nearest your town
- * first. Picking one fills the field; typing on stays free text, looked up when saved as before.
+ * An address field that suggests addresses as you type (from TomTom with the key entered above, else from
+ * OpenStreetMap), nearest your town first. Picking one fills the field; typing on stays free text, looked up when
+ * saved as before. A line under it says when it's looking, or why nothing came back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddressField(label: String, value: String, hint: String, tomtomKey: String, viewModel: MakerViewModel, onChange: (String) -> Unit) {
     var suggestions by remember { mutableStateOf(emptyList<com.sidequest.widgetmaker.feeds.Place>()) }
+    var note by remember { mutableStateOf<String?>(null) }
     // Only what you type asks for suggestions: not the saved address showing, nor one just picked.
     var typed by remember { mutableStateOf(false) }
     LaunchedEffect(value, tomtomKey, typed) {
-        if (!typed) { suggestions = emptyList(); return@LaunchedEffect }
+        if (!typed || value.trim().length < 3) { suggestions = emptyList(); note = null; return@LaunchedEffect }
         // Wait for a pause in typing, so each letter doesn't cost a lookup.
         kotlinx.coroutines.delay(350)
-        suggestions = viewModel.suggestAddresses(value, tomtomKey).filter { it.name != value.trim() }
+        note = "Looking up addresses…"
+        val found = viewModel.suggestAddresses(value, tomtomKey)
+        suggestions = found.places.filter { it.name != value.trim() }
+        note = found.note
     }
-    ExposedDropdownMenuBox(expanded = suggestions.isNotEmpty(), onExpandedChange = { if (!it) suggestions = emptyList() }) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = { typed = true; onChange(it) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
-            singleLine = true,
-            label = { Text(label) },
-            placeholder = { Text(if (tomtomKey.isBlank()) "$hint (suggestions need the TomTom key)" else hint) },
-        )
-        ExposedDropdownMenu(expanded = suggestions.isNotEmpty(), onDismissRequest = { suggestions = emptyList() }) {
-            suggestions.forEach { place ->
-                DropdownMenuItem(
-                    text = { Text(place.name, maxLines = 2) },
-                    onClick = {
-                        viewModel.pickAddress(place)
-                        typed = false
-                        suggestions = emptyList()
-                        onChange(place.name)
-                    },
-                )
+    Column {
+        ExposedDropdownMenuBox(expanded = suggestions.isNotEmpty(), onExpandedChange = { if (!it) suggestions = emptyList() }) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { typed = true; onChange(it) },
+                modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+                singleLine = true,
+                label = { Text(label) },
+                placeholder = { Text(hint) },
+            )
+            ExposedDropdownMenu(expanded = suggestions.isNotEmpty(), onDismissRequest = { suggestions = emptyList() }) {
+                suggestions.forEach { place ->
+                    DropdownMenuItem(
+                        text = { Text(place.name, maxLines = 2) },
+                        onClick = {
+                            viewModel.pickAddress(place)
+                            typed = false
+                            suggestions = emptyList()
+                            note = null
+                            onChange(place.name)
+                        },
+                    )
+                }
             }
         }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 16.dp, top = 4.dp)) }
     }
 }
 

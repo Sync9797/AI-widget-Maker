@@ -451,11 +451,26 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
     /** Addresses picked from the suggestions, by their text: saving uses them as they are, with no second lookup. */
     private val pickedAddresses = mutableMapOf<String, Place>()
 
-    /** Address suggestions for [text] (empty without a TomTom key, under 3 letters, or when the lookup fails). */
-    suspend fun suggestAddresses(text: String, tomtomKey: String): List<Place> {
-        if (text.trim().length < 3 || tomtomKey.isBlank()) return emptyList()
+    /** Address suggestions for some typed text, or why there are none (shown under the field). */
+    data class AddressSuggestions(val places: List<Place>, val note: String? = null)
+
+    /**
+     * Address suggestions for [text], from 3 letters: TomTom's (with [tomtomKey]) when it has some, else the free
+     * OpenStreetMap search's. When both come back empty or fail, [AddressSuggestions.note] says why.
+     */
+    suspend fun suggestAddresses(text: String, tomtomKey: String): AddressSuggestions {
+        if (text.trim().length < 3) return AddressSuggestions(emptyList())
         val s = feeds.settings
-        return runCatching { feeds.suggestAddresses(text, tomtomKey, s.place ?: s.home) }.getOrDefault(emptyList())
+        val near = s.place ?: s.home
+        val tomtom = if (tomtomKey.isBlank()) Result.success(emptyList()) else runCatching { feeds.suggestAddresses(text, tomtomKey, near) }
+        tomtom.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return AddressSuggestions(it) }
+        val free = runCatching { feeds.suggestAddressesFree(text, near) }
+        free.getOrNull()?.takeIf { it.isNotEmpty() }?.let { return AddressSuggestions(it) }
+        val why = listOfNotNull(
+            tomtom.exceptionOrNull()?.let { "TomTom: ${it.message ?: it.javaClass.simpleName}" },
+            free.exceptionOrNull()?.let { "OpenStreetMap: ${it.message ?: it.javaClass.simpleName}" },
+        )
+        return AddressSuggestions(emptyList(), if (why.isEmpty()) "No matching addresses yet. Keep typing." else "Couldn't look up addresses. " + why.joinToString("; "))
     }
 
     fun pickAddress(place: Place) {
@@ -472,13 +487,27 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
                 if (text.isBlank()) return null
                 if (current != null && current.name == text.trim()) return current
                 pickedAddresses[text.trim()]?.let { return it }
-                return runCatching { find(text) }.getOrNull()
-                    ?: run { problems += "Couldn't find $label “${text.trim()}”."; current }
+                val found = runCatching { find(text) }
+                return found.getOrNull() ?: run {
+                    // Say why when the lookup failed (a key not accepted, no connection), not just that it did.
+                    val why = found.exceptionOrNull()?.message?.let { " ($it)" }.orEmpty()
+                    problems += "Couldn't find $label “${text.trim()}”.$why"
+                    current
+                }
             }
             val place = lookup(form.town, old.place, "the town") { feeds.findTown(it) }
             val key = form.tomtomKey.trim()
-            val home = if (key.isBlank()) null else lookup(form.home, old.home, "the home address") { feeds.findAddress(it, key) }
-            val work = if (key.isBlank()) null else lookup(form.work, old.work, "the work address") { feeds.findAddress(it, key) }
+            // An address from TomTom, else from OpenStreetMap (free), so it's saved even when TomTom won't answer.
+            suspend fun address(text: String): Place? {
+                val tomtom = runCatching { feeds.findAddress(text, key) }
+                tomtom.getOrNull()?.let { return it }
+                val near = place ?: old.place
+                runCatching { feeds.suggestAddressesFree(text, near, limit = 1).firstOrNull() }.getOrNull()?.let { return it.copy(name = text.trim()) }
+                tomtom.exceptionOrNull()?.let { throw it }
+                return null
+            }
+            val home = if (key.isBlank()) null else lookup(form.home, old.home, "the home address") { address(it) }
+            val work = if (key.isBlank()) null else lookup(form.work, old.work, "the work address") { address(it) }
             // A copy, so settings saved elsewhere (refresh rate, countdowns) are kept.
             val settings = old.copy(
                 place = place,

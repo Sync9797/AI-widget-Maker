@@ -134,6 +134,21 @@ class FeedParsersTest {
     }
 
     @Test
+    fun photonSuggestionsReadAsOneLineAddresses() {
+        val body = """{"type":"FeatureCollection","features":[
+            {"geometry":{"type":"Point","coordinates":[-79.1422,37.4138]},"properties":{"housenumber":"1301","street":"Main Street","city":"Lynchburg","state":"Virginia","postcode":"24504"}},
+            {"geometry":{"type":"Point","coordinates":[-79.18,37.38]},"properties":{"name":"Regents Parkway","city":"Lynchburg","state":"Virginia"}},
+            {"geometry":{"type":"Point","coordinates":[]},"properties":{"name":"No position"}}]}"""
+        assertEquals(
+            listOf(
+                Place("1301 Main Street, Lynchburg, Virginia 24504", 37.4138, -79.1422),
+                Place("Regents Parkway, Lynchburg, Virginia", 37.38, -79.18),
+            ),
+            FeedParsers.photonPlaces(body),
+        )
+    }
+
+    @Test
     fun news() {
         val body = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Austin - Google News</title>
             <item><title>City council approves new park - KXAN</title><link>https://news.google.com/articles/abc</link><source url="https://kxan.com">KXAN</source></item>

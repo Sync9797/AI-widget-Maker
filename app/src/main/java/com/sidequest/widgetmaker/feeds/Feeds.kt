@@ -123,6 +123,20 @@ class Feeds(private val context: Context) {
         FeedParsers.tomtomPlaces(get(url))
     }
 
+    /**
+     * Addresses that start like [text] from Photon (OpenStreetMap; free, no key), nearest to [near] first when it's
+     * known: the suggestions when TomTom has none to give.
+     */
+    suspend fun suggestAddressesFree(text: String, near: Place?, limit: Int = 5): List<Place> = withContext(Dispatchers.IO) {
+        val url = "https://photon.komoot.io/api/".toHttpUrl().newBuilder()
+            .addQueryParameter("q", text.trim())
+            .addQueryParameter("limit", limit.toString())
+            .addQueryParameter("lang", "en")
+            .apply { near?.let { addQueryParameter("lat", it.lat.toString()); addQueryParameter("lon", it.lon.toString()) } }
+            .build()
+        FeedParsers.photonPlaces(get(url))
+    }
+
     /** A street address, for traffic. */
     suspend fun findAddress(address: String, tomtomKey: String): Place? = withContext(Dispatchers.IO) {
         val url = HttpUrl.Builder().scheme("https").host("api.tomtom.com")

@@ -106,6 +106,23 @@ class Feeds(private val context: Context) {
         FeedParsers.place(get(url))
     }
 
+    /**
+     * Addresses that start like [text], for suggestions as you type: TomTom's typeahead search, nearest to [near]
+     * (your town or home) first when it's known. Up to [limit].
+     */
+    suspend fun suggestAddresses(text: String, tomtomKey: String, near: Place?, limit: Int = 5): List<Place> = withContext(Dispatchers.IO) {
+        val url = HttpUrl.Builder().scheme("https").host("api.tomtom.com")
+            .addPathSegments("search/2/search")
+            .addPathSegment(text.trim() + ".json")
+            .addQueryParameter("key", tomtomKey.trim())
+            .addQueryParameter("typeahead", "true")
+            .addQueryParameter("limit", limit.toString())
+            .addQueryParameter("idxSet", "PAD,Addr,Str,POI")
+            .apply { near?.let { addQueryParameter("lat", it.lat.toString()); addQueryParameter("lon", it.lon.toString()) } }
+            .build()
+        FeedParsers.tomtomPlaces(get(url))
+    }
+
     /** A street address, for traffic. */
     suspend fun findAddress(address: String, tomtomKey: String): Place? = withContext(Dispatchers.IO) {
         val url = HttpUrl.Builder().scheme("https").host("api.tomtom.com")

@@ -120,6 +120,20 @@ class FeedParsersTest {
     }
 
     @Test
+    fun tomtomSuggestionsKeepOrderAndDropRepeatsAndGaps() {
+        val body = """{"results":[
+            {"address":{"freeformAddress":"500 Main St, Lynchburg, VA 24504"},"position":{"lat":37.41,"lon":-79.14}},
+            {"address":{"freeformAddress":"500 Main St, Lynchburg, VA 24504"},"position":{"lat":37.41,"lon":-79.14}},
+            {"address":{"freeformAddress":"No position"}},
+            {"address":{"freeformAddress":"500 Main St, Bedford, VA 24523"},"position":{"lat":37.33,"lon":-79.52}}]}"""
+        assertEquals(
+            listOf(Place("500 Main St, Lynchburg, VA 24504", 37.41, -79.14), Place("500 Main St, Bedford, VA 24523", 37.33, -79.52)),
+            FeedParsers.tomtomPlaces(body),
+        )
+        assertEquals(emptyList<Place>(), FeedParsers.tomtomPlaces("""{"summary":{}}"""))
+    }
+
+    @Test
     fun news() {
         val body = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Austin - Google News</title>
             <item><title>City council approves new park - KXAN</title><link>https://news.google.com/articles/abc</link><source url="https://kxan.com">KXAN</source></item>

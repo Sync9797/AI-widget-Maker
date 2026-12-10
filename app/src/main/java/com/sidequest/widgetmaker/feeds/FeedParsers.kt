@@ -294,6 +294,16 @@ object FeedParsers {
         return Place(first["address"].obj()["freeformAddress"].str() ?: "$lat,$lon", lat, lon)
     }
 
+    /** Every place in a TomTom search answer, best first (for address suggestions as you type). */
+    fun tomtomPlaces(body: String): List<Place> =
+        ((json.parseToJsonElement(body).obj()["results"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { r ->
+            val position = r.obj()["position"].obj()
+            val lat = position["lat"].double() ?: return@mapNotNull null
+            val lon = position["lon"].double() ?: return@mapNotNull null
+            val name = r.obj()["address"].obj()["freeformAddress"].str() ?: return@mapNotNull null
+            Place(name, lat, lon)
+        }.distinctBy { it.name }
+
     /** TomTom route summary. [to] names where the trip goes ("Home" or "Work"). */
     fun traffic(body: String, to: String, miles: Boolean): Map<String, String> {
         val route = (json.parseToJsonElement(body).obj()["routes"] as? JsonArray)?.firstOrNull().obj()

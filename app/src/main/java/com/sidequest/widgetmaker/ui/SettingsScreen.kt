@@ -52,6 +52,9 @@ import com.sidequest.widgetmaker.feeds.Health
 import com.sidequest.widgetmaker.feeds.MonsterQuest
 import androidx.health.connect.client.PermissionController
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import com.sidequest.widgetmaker.spec.Look
 import com.sidequest.widgetmaker.spec.Starters
 import com.sidequest.widgetmaker.widget.OneUiBackdrop
@@ -205,8 +208,8 @@ fun SettingsContent(viewModel: MakerViewModel, state: MakerState, columns: Int, 
                     "(sign up, then copy the key from your dashboard). Mornings show the trip to work; from noon, the trip home (or let it follow where you are, below).",
             ) {
                 Secret("TomTom key", form.tomtomKey, "") { form = form.copy(tomtomKey = it) }
-                Field("Home address", form.home, "123 Main St, Austin TX") { form = form.copy(home = it) }
-                Field("Work address", form.work, "500 Congress Ave, Austin TX") { form = form.copy(work = it) }
+                AddressField("Home address", form.home, "123 Main St, Austin TX", form.tomtomKey, viewModel) { form = form.copy(home = it) }
+                AddressField("Work address", form.work, "500 Congress Ave, Austin TX", form.tomtomKey, viewModel) { form = form.copy(work = it) }
                 FollowLocation(form.followLocation) { form = form.copy(followLocation = it) }
             }
 
@@ -429,6 +432,47 @@ private fun Field(
         placeholder = { Text(hint) },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
     )
+}
+
+/**
+ * An address field that suggests addresses as you type (from TomTom, with the key entered above), nearest your town
+ * first. Picking one fills the field; typing on stays free text, looked up when saved as before.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddressField(label: String, value: String, hint: String, tomtomKey: String, viewModel: MakerViewModel, onChange: (String) -> Unit) {
+    var suggestions by remember { mutableStateOf(emptyList<com.sidequest.widgetmaker.feeds.Place>()) }
+    // Only what you type asks for suggestions: not the saved address showing, nor one just picked.
+    var typed by remember { mutableStateOf(false) }
+    LaunchedEffect(value, tomtomKey, typed) {
+        if (!typed) { suggestions = emptyList(); return@LaunchedEffect }
+        // Wait for a pause in typing, so each letter doesn't cost a lookup.
+        kotlinx.coroutines.delay(350)
+        suggestions = viewModel.suggestAddresses(value, tomtomKey).filter { it.name != value.trim() }
+    }
+    ExposedDropdownMenuBox(expanded = suggestions.isNotEmpty(), onExpandedChange = { if (!it) suggestions = emptyList() }) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { typed = true; onChange(it) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable),
+            singleLine = true,
+            label = { Text(label) },
+            placeholder = { Text(if (tomtomKey.isBlank()) "$hint (suggestions need the TomTom key)" else hint) },
+        )
+        ExposedDropdownMenu(expanded = suggestions.isNotEmpty(), onDismissRequest = { suggestions = emptyList() }) {
+            suggestions.forEach { place ->
+                DropdownMenuItem(
+                    text = { Text(place.name, maxLines = 2) },
+                    onClick = {
+                        viewModel.pickAddress(place)
+                        typed = false
+                        suggestions = emptyList()
+                        onChange(place.name)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

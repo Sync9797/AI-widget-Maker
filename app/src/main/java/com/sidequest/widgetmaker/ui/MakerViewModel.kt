@@ -139,7 +139,9 @@ data class SourcesForm(
 class MakerViewModel(app: Application) : AndroidViewModel(app) {
     private val store = DesignStore(app)
     private val feeds = Feeds(app)
-    private val _state = MutableStateFlow(MakerState())
+    // The data source settings are there from the start: the Settings form copies them when it first shows, and a
+    // form copied from empty defaults would save over the real ones (the TomTom key, addresses, town).
+    private val _state = MutableStateFlow(MakerState(sources = feeds.settings))
     val state: StateFlow<MakerState> = _state
 
     init {

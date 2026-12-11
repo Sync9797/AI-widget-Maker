@@ -31,6 +31,8 @@ class MusicListener : NotificationListenerService() {
         sessions = manager
         runCatching { manager.addOnActiveSessionsChangedListener(onSessions, Music.listener(this)) }
         follow()
+        // This service keeps running, so battery widgets can follow the battery right away too.
+        com.sidequest.widgetmaker.widget.BatteryWatch.watch(this)
     }
 
     override fun onListenerDisconnected() {

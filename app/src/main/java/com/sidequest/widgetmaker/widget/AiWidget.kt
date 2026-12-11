@@ -302,6 +302,7 @@ open class AiWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         DarkModeWatch.watch(context)
+        BatteryWatch.watch(context)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

@@ -147,8 +147,9 @@ rain chances). These keep their colors in every widget style.
 
 Text can include these live values, written in braces: ${Tokens.NAMES.joinToString(", ") { "{$it}" }}.
 {greeting} is "Good morning/afternoon/evening/night"; {battery} is the percentage without the
-% sign; {charging} is "Charging" or empty. These refresh every 15 to 60 minutes, so they suit
-dates and greetings, not the time.
+% sign; {charging} is "Charging" or empty. Battery widgets redraw within a few minutes of a change
+(at once while the app runs); the rest refresh every 15 to 60 minutes, so they suit dates and
+greetings, not the time.
 
 Live data from the internet (refreshed every 15 to 60 minutes, as set in Settings; each request says which are set up):
 - Weather: {weather.temp} "18°", {weather.feelsLike}, {weather.high}, {weather.low},

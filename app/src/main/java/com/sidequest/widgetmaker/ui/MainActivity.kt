@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
         CrashLog.install(this)
         FeedWorker.schedule(this)
         com.sidequest.widgetmaker.widget.DarkModeWatch.watch(this)
+        com.sidequest.widgetmaker.widget.BatteryWatch.watch(this)
         openFrom(intent)
         // Settings → Updates: look for a newer build each time the app opens.
         if (savedInstanceState == null && com.sidequest.widgetmaker.update.Updater.checkOnStart(this)) viewModel.checkForUpdates(quiet = true)

@@ -40,6 +40,9 @@ sealed interface TapAction {
 
     /** Starts a new event in the calendar app ("calendar-new"). */
     data object NewEvent : TapAction
+
+    /** Fetches the traffic map (and traffic) again now ("refresh-map"). */
+    data object RefreshMap : TapAction
 }
 
 /**
@@ -52,11 +55,15 @@ sealed interface TapAction {
  */
 object Taps {
     private val TOKEN = Regex("\\{([\\w.]+)\\}")
+    /** The tap that fetches the traffic map again: the map itself, and a widget the map fills. */
+    const val REFRESH_MAP = "refresh-map"
+
     private val LISTED = Regex("^(news|events|calendar|mq\\.egg|mq\\.adv|mq\\.quest)\\.(\\d)$")
 
     /** The tap for one element: its own, or its item's link for a headline, event or calendar entry. */
     fun forNode(node: Node): String? {
         node.tap?.let { return it }
+        if (node is MapNode) return REFRESH_MAP
         // The time opens the Clock app; a date opens the calendar.
         if (node is MonthNode) return TapKind.calendar.name
         if (node is AnalogNode) return TapKind.clock.name
@@ -68,6 +75,8 @@ object Taps {
 
     /** The tap for the widget as a whole: the root's own, or the app kind for what it mostly shows. */
     fun forWidget(design: WidgetDesign): String? {
+        // A widget the map fills refreshes the map; its traffic chips still open your maps app.
+        if (design.backdrop == "map" && (design.root.tap == null || design.root.tap == TapKind.commute.name)) return REFRESH_MAP
         design.root.tap?.let { return it }
         val kind = mainKind(design) ?: return null
         // A Side Quest widget opens the game on what it shows most: eggs, adventures or quests.
@@ -183,6 +192,7 @@ object Taps {
             return value.removePrefix("music:").takeIf { it in setOf("toggle", "next", "prev") }?.let { TapAction.Media(it) }
         }
         if (value == "calendar-new") return TapAction.NewEvent
+        if (value == REFRESH_MAP) return TapAction.RefreshMap
         if (value.startsWith("app:")) {
             return value.removePrefix("app:").trim().takeIf { Regex("[A-Za-z0-9_.]+").matches(it) }?.let { TapAction.App(it) }
         }

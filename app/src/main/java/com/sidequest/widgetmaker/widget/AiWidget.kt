@@ -565,6 +565,8 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
     val modifier = tap?.let {
         // Music buttons act at once, without opening anything.
         if (it is TapAction.Media) base.clickable(actionSendBroadcast(MusicControlReceiver.intent(context, it.command)))
+        // So does refreshing the map.
+        else if (it is TapAction.RefreshMap) base.clickable(actionSendBroadcast(com.sidequest.widgetmaker.feeds.MapRefreshReceiver.intent(context)))
         else base.clickable(actionStartActivity(TapIntents.intent(context, it)))
     } ?: base
     when (node) {

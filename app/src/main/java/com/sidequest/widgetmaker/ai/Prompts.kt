@@ -181,7 +181,8 @@ Live data from the internet (refreshed every 15 to 60 minutes, as set in Setting
   Day by day for a scrolling agenda (a "scroll" column): {calendar.d0.num} ("23"), {calendar.d0.month}, {calendar.d0.weekday},
   {calendar.d0.label} ("Today", "Tomorrow", "Wed") for days d0 to d3, their events {calendar.d0.1} to {calendar.d0.6}
   with .time, .where and .link, and {calendar.d0.none} ("No events") on a day without any.
-  A "tap":"calendar-new" starts a new event (a "+" button).
+  A "tap":"calendar-new" starts a new event (a "+" button). Tapping a map, or a widget with the map
+  backdrop, fetches the map again ("tap":"refresh-map").
 - Device batteries (phone first, then the WHOOP strap via not-NOOP, then connected Bluetooth devices, emptiest
   first): {devices.1.name}, {devices.1.level} (a number, for rings, bars and levelOf), {devices.1.pct} "95%",
   {devices.1.icon} (an icon name: use it as an icon's "live"), {devices.1.charging}, up to devices.8, and

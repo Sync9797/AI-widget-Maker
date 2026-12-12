@@ -228,5 +228,9 @@
         <receiver
             android:name=".music.MusicControlReceiver"
             android:exported="false" />
+        <!-- Tapping the traffic map fetches it again. -->
+        <receiver
+            android:name=".feeds.MapRefreshReceiver"
+            android:exported="false" />
     </application>
 </manifest>

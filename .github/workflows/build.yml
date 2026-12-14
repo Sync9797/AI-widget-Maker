@@ -39,18 +39,27 @@ jobs:
           name: AIWidgetMaker-apk
           path: app/build/outputs/apk/release/app-release.apk
 
-      # On every push to main, publish the APK as the "latest" release so it can
-      # be downloaded straight from your phone's browser.
-      - name: Publish latest release
+      # On every push to main, publish the APK as its own versioned release ("v0.42.0"), the way
+      # Obtainium and GitHub's /releases/latest expect, and again under the old fixed "latest" tag
+      # (marked pre-release so update checkers skip it) so the old download link keeps working.
+      # The newest APK is always at /releases/latest/download/AIWidgetMaker.apk.
+      - name: Publish release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk AIWidgetMaker.apk
           VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
-          gh release delete latest --yes --cleanup-tag || true
+          SHORT=$(git rev-parse --short HEAD)
           # The title carries the version; the target, the commit (the app compares it with its own).
-          gh release create latest AIWidgetMaker.apk \
-            --title "AI Widget Maker ${VERSION} ($(git rev-parse --short HEAD))" \
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest AIWidgetMaker.apk --prerelease --latest=false \
+            --title "AI Widget Maker ${VERSION} (${SHORT})" \
+            --notes "The same build as v${VERSION}, kept at this address for old links." \
+            --target "${GITHUB_SHA}"
+          # A rebuild without a version bump replaces that version's release.
+          gh release delete "v${VERSION}" --yes --cleanup-tag || true
+          gh release create "v${VERSION}" AIWidgetMaker.apk --latest \
+            --title "AI Widget Maker ${VERSION} (${SHORT})" \
             --notes "Download AIWidgetMaker.apk on your Android phone and open it to install." \
             --target "${GITHUB_SHA}"

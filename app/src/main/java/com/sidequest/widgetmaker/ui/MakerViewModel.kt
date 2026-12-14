@@ -401,6 +401,8 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.update.checking) return
         _state.update { it.copy(update = it.update.copy(checking = true, note = if (quiet) it.update.note else "Checking…")) }
         viewModelScope.launch {
+            val app = getApplication<Application>()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.sidequest.widgetmaker.update.Updater.cleanUp(app) }
             val result = com.sidequest.widgetmaker.update.Updater.check()
             _state.update { s ->
                 s.copy(update = when (result) {
@@ -419,7 +421,7 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
     fun laterUpdate() = _state.update { it.copy(update = it.update.copy(available = null)) }
 
     /**
-     * Downloads the newer build and opens Android's installer for it. The
+     * Downloads the newer build straight into Android's installer (no APK is saved). The
      * first time, Android asks to allow installs from this app; that screen
      * opens instead, and tapping Update again carries on.
      */
@@ -433,11 +435,10 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
         }
         _state.update { it.copy(update = it.update.copy(downloading = 0)) }
         viewModelScope.launch {
-            val install = com.sidequest.widgetmaker.update.Updater.download(app, release) { pct ->
+            val failed = com.sidequest.widgetmaker.update.Updater.install(app, release) { pct ->
                 _state.update { it.copy(update = it.update.copy(downloading = pct)) }
             }
-            _state.update { it.copy(update = it.update.copy(downloading = null, note = if (install == null) "The download didn't finish. Try again." else it.update.note)) }
-            install?.let { runCatching { app.startActivity(it) } }
+            _state.update { it.copy(update = it.update.copy(downloading = null, note = failed ?: "Installing… Android may ask you to confirm.")) }
         }
     }
 

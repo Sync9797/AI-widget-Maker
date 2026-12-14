@@ -228,6 +228,10 @@
         <receiver
             android:name=".music.MusicControlReceiver"
             android:exported="false" />
+        <!-- Hears how an update install went (and asks you to confirm it). -->
+        <receiver
+            android:name=".update.UpdateReceiver"
+            android:exported="false" />
         <!-- Tapping the traffic map fetches it again. -->
         <receiver
             android:name=".feeds.MapRefreshReceiver"

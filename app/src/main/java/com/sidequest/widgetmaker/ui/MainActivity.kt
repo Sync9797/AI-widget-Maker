@@ -496,7 +496,7 @@ fun UpdateCard(release: com.sidequest.widgetmaker.update.Release, ui: UpdateUi, 
                     Button(onClick = onUpdate) { Text("Update") }
                     TextButton(onClick = onLater) { Text("Later") }
                 }
-                ui.note?.takeIf { it.startsWith("Allow") || it.startsWith("The download") }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                ui.note?.takeIf { it.startsWith("Allow") || it.startsWith("The download") || it.startsWith("Android couldn't") || it.startsWith("Installing") }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
     }

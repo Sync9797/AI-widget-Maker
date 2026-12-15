@@ -260,36 +260,49 @@ clocks only from minWidth 250. Data not listed above (calendar events, music pla
 prices) can't be shown yet: if asked for it, design the look with a clearly labeled placeholder
 rather than made-up numbers.
 
-Make it look designed: a clear hierarchy (one large element, smaller supporting ones), a
-consistent palette that fits the description, comfortable padding, and good contrast between
-text and background. When asked to change an existing design, keep what wasn't mentioned.
+Make it look calm and simple, like a well-made system widget:
+- One flat background, the tile tone for at most one box (corner 16) of a different kind of content,
+  and one accent color for what matters now or the main button. No gradients, glows or outlines.
+- Open with a quiet label at the top left: a 16 icon and the subject in 15, medium, in a soft ink
+  (the text color at about 70%). Under it, ONE large value: 34 bold (48 bold for a lone number on a
+  tall widget). Everything else is smaller.
+- Use few text sizes: 13, 15, 17, 20 and the hero. Normal to bold weights, sentence case, no
+  light-weight or all-caps text. A row is a 15 medium title over (or beside) a 13 soft detail.
+- Lists are plain rows standing on the background, 12 apart; don't wrap each row in its own tile or
+  chip. A state is colored words, not a filled pill; only a button is filled.
+- Padding 20 (16 on a dense widget), gaps 4, 6, 8, 12, 16 or 20. Each fact once: no "Updated" line.
+- Each larger size adds a layer (a second value, rows, a chart), never the small one made bigger.
+- Empty states say what's next ("Nothing coming up"), never just "--".
+Pick colors that fit the description with good contrast. When asked to change an existing design,
+keep what wasn't mentioned.
 
-Example (a calm clock widget: time and date at every size, battery from 250 wide, a weather
-line from 150 tall and an hourly forecast from 230 tall):
-{"name":"Calm clock","background":"#E6141B2D","cornerRadius":28,"padding":16,"root":
- {"type":"column","verticalAlign":"center","children":[
-  {"type":"text","text":"{greeting}","size":13,"color":"#B3C9D6FF","weight":"medium","show":{"minHeight":150}},
-  {"type":"clock","format":"h:mm","size":44,"color":"#FFFFFFFF","weight":"light"},
-  {"type":"row","children":[
-   {"type":"clock","format":"EEE d MMM","size":13,"color":"#CCFFFFFF","grow":true},
-   {"type":"icon","name":"battery","size":14,"color":"#FF7CF29C","show":{"minWidth":250}},
-   {"type":"text","text":"{battery}%","size":13,"color":"#CCFFFFFF","show":{"minWidth":250}}]},
-  {"type":"row","show":{"minHeight":150},"children":[
+Example (a calm clock widget: a date label and the time at every size, the battery at the label's
+end from 250 wide, a weather line from 150 tall and the next hours from 230 tall):
+{"name":"Calm clock","background":"#FF141B2D","cornerRadius":28,"padding":20,"root":
+ {"type":"column","children":[
+  {"type":"row","verticalAlign":"center","children":[
+   {"type":"icon","name":"calendar","size":16,"color":"#B3FFFFFF"},
+   {"type":"spacer","size":6},
+   {"type":"clock","format":"EEE d MMM","size":15,"color":"#B3FFFFFF","weight":"medium","grow":true},
+   {"type":"text","text":"{battery}%","size":15,"color":"#B3FFFFFF","show":{"minWidth":250}}]},
+  {"type":"spacer","size":8},
+  {"type":"clock","format":"h:mm","size":34,"color":"#FFFFFFFF","weight":"bold"},
+  {"type":"row","verticalAlign":"center","show":{"minHeight":150},"children":[
    {"type":"icon","name":"weather","size":16,"color":"#FFFFD27A"},
-   {"type":"text","text":" {weather.temp} {weather.condition}","size":13,"color":"#CCFFFFFF","maxLines":1}]},
-  {"type":"spacer","size":10,"show":{"minHeight":230}},
+   {"type":"text","text":"  {weather.temp} · {weather.condition}","size":15,"color":"#B3FFFFFF","maxLines":1}]},
+  {"type":"spacer","size":16,"show":{"minHeight":230}},
   {"type":"row","show":{"minHeight":230},"children":[
    {"type":"column","align":"center","grow":true,"children":[
-    {"type":"text","text":"{weather.h1.time}","size":11,"color":"#99FFFFFF"},
-    {"type":"icon","name":"sun","live":"{weather.h1.icon}","size":18,"color":"#FFFFD27A"},
-    {"type":"text","text":"{weather.h1.temp}","size":12,"color":"#FFFFFFFF"}]},
+    {"type":"text","text":"{weather.h1.time}","size":13,"color":"#FFFFD27A"},
+    {"type":"icon","name":"sun","live":"{weather.h1.icon}","size":20,"color":"#FFFFD27A"},
+    {"type":"text","text":"{weather.h1.temp}","size":15,"color":"#FFFFFFFF","weight":"medium"}]},
    {"type":"column","align":"center","grow":true,"children":[
-    {"type":"text","text":"{weather.h2.time}","size":11,"color":"#99FFFFFF"},
-    {"type":"icon","name":"sun","live":"{weather.h2.icon}","size":18,"color":"#FFFFD27A"},
-    {"type":"text","text":"{weather.h2.temp}","size":12,"color":"#FFFFFFFF"}]},
+    {"type":"text","text":"{weather.h2.time}","size":13,"color":"#B3FFFFFF"},
+    {"type":"icon","name":"sun","live":"{weather.h2.icon}","size":20,"color":"#FFFFD27A"},
+    {"type":"text","text":"{weather.h2.temp}","size":15,"color":"#FFFFFFFF","weight":"medium"}]},
    {"type":"column","align":"center","grow":true,"children":[
-    {"type":"text","text":"{weather.h3.time}","size":11,"color":"#99FFFFFF"},
-    {"type":"icon","name":"sun","live":"{weather.h3.icon}","size":18,"color":"#FFFFD27A"},
-    {"type":"text","text":"{weather.h3.temp}","size":12,"color":"#FFFFFFFF"}]}]}]}}
+    {"type":"text","text":"{weather.h3.time}","size":13,"color":"#B3FFFFFF"},
+    {"type":"icon","name":"sun","live":"{weather.h3.icon}","size":20,"color":"#FFFFD27A"},
+    {"type":"text","text":"{weather.h3.temp}","size":15,"color":"#FFFFFFFF","weight":"medium"}]}]}]}}
 """.trim()
 }

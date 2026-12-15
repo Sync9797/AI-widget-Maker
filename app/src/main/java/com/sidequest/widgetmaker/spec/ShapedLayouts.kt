@@ -26,10 +26,10 @@ internal object ShapedLayouts {
 
     /** A small label over a round layout, hidden on a round widget too small for it. */
     private fun label(text: String) =
-        """{"type":"text","text":"$text","size":11,"color":"$SUB","weight":"bold","align":"center","maxLines":1,"show":{"minHeight":130}}"""
+        """{"type":"text","text":"$text","size":13,"color":"$SUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":130}}"""
 
     private fun clockLabel(format: String) =
-        """{"type":"clock","format":"$format","size":11,"color":"$SUB","weight":"bold","show":{"minHeight":130}}"""
+        """{"type":"clock","format":"$format","size":13,"color":"$SUB","weight":"medium","show":{"minHeight":130}}"""
 
     /** Pages that slide through one at a time. */
     private fun pages(vararg page: String) =
@@ -48,34 +48,34 @@ internal object ShapedLayouts {
     /** A page with one big value and a line under it. */
     private fun big(value: String, under: String, size: Int = 30, ifSet: String? = null) = """
         {"type":"column","align":"center"${show(ifSet)},"children":[
-         {"type":"text","text":"$value","size":$size,"color":"$INK","weight":"light","align":"center","maxLines":1},
-         {"type":"text","text":"$under","size":11,"color":"$SUB","align":"center","maxLines":1}]}"""
+         {"type":"text","text":"$value","size":$size,"color":"$INK","weight":"bold","align":"center","maxLines":1},
+         {"type":"text","text":"$under","size":13,"color":"$SUB","align":"center","maxLines":1}]}"""
 
     /** A page led by a line of text that may take two lines, with a detail under it. */
     private fun item(title: String, under: String, ifSet: String? = null) = """
         {"type":"column","align":"center"${show(ifSet)},"children":[
          {"type":"text","text":"$title","size":17,"color":"$INK","weight":"bold","align":"center","maxLines":2},
-         {"type":"text","text":"$under","size":11,"color":"$SUB","align":"center","maxLines":1}]}"""
+         {"type":"text","text":"$under","size":13,"color":"$SUB","align":"center","maxLines":1}]}"""
 
     /** A page with an icon over a value. */
     private fun iconPage(icon: String, value: String, under: String? = null, ifSet: String? = null, live: String? = null) = """
         {"type":"column","align":"center"${show(ifSet)},"children":[
-         {"type":"row","background":"$TILE","shape":"sunny","padding":9,"children":[{"type":"icon","name":"$icon"${if (live != null) ""","live":"$live"""" else ""},"size":34,"color":"$POP"}]},
-         {"type":"text","text":"$value","size":26,"color":"$INK","weight":"light","align":"center","maxLines":1}${if (under != null) """,
-         {"type":"text","text":"$under","size":11,"color":"$SUB","align":"center","maxLines":1}""" else ""}]}"""
+         {"type":"icon","name":"$icon"${if (live != null) ""","live":"$live"""" else ""},"size":34,"color":"$POP"},
+         {"type":"text","text":"$value","size":26,"color":"$INK","weight":"bold","align":"center","maxLines":1}${if (under != null) """,
+         {"type":"text","text":"$under","size":13,"color":"$SUB","align":"center","maxLines":1}""" else ""}]}"""
 
     /** A page with a ring. */
     private fun ringPage(value: String, text: String, under: String, ifSet: String? = null) = """
         {"type":"column","align":"center"${show(ifSet)},"children":[
          {"type":"ring","value":"$value","text":"$text","size":64,"thickness":8,"textSize":15,"color":"$POP","trackColor":"$TILE","textColor":"$INK"},
-         {"type":"text","text":"$under","size":11,"color":"$SUB","align":"center","maxLines":1}]}"""
+         {"type":"text","text":"$under","size":13,"color":"$SUB","align":"center","maxLines":1}]}"""
 
     /** A pill row: an icon, a value and a short detail. */
     private fun line(icon: String?, value: String, under: String = "", ifSet: String? = null, live: String? = null) = """
         {"type":"row","verticalAlign":"center"${show(ifSet)},"children":[
          ${if (icon != null) """{"type":"icon","name":"$icon"${if (live != null) ""","live":"$live"""" else ""},"size":20,"color":"$POP"},{"type":"spacer","size":8},""" else ""}
          {"type":"text","text":"$value","size":16,"color":"$INK","weight":"bold","maxLines":1,"grow":true},
-         {"type":"text","text":" $under","size":11,"color":"$SUB","maxLines":1}]}"""
+         {"type":"text","text":" $under","size":13,"color":"$SUB","maxLines":1}]}"""
 
     private fun events(count: Int, page: (Int) -> String) = (1..count).map(page).toTypedArray()
 
@@ -119,9 +119,10 @@ internal object ShapedLayouts {
         "Countdown" to (round(null, pages(
             *events(3) { n -> """
             {"type":"column","align":"center","show":{"ifSet":"{countdown.$n.days}"},"children":[
-             {"type":"text","text":"{countdown.$n}","size":11,"color":"$SUB","weight":"bold","align":"center","maxLines":1},
-             {"type":"text","text":"{countdown.$n.days}","size":44,"color":"$INK","weight":"light","align":"center","maxLines":1},
-             {"type":"text","text":"{countdown.$n.unit}","size":11,"color":"$SUB","align":"center","maxLines":1}]}""" },
+             {"type":"text","text":"{countdown.$n}","size":13,"color":"$SUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":130}},
+             {"type":"text","text":"{countdown.$n.days}","size":48,"color":"$INK","weight":"bold","align":"center","maxLines":1,"show":{"minHeight":130}},
+             {"type":"text","text":"{countdown.$n.days}","size":28,"color":"$INK","weight":"bold","align":"center","maxLines":1,"show":{"maxHeight":129}},
+             {"type":"text","text":"{countdown.$n.unit}","size":13,"color":"$SUB","align":"center","maxLines":1,"show":{"minHeight":100}}]}""" },
         )) to pill(*events(3) { n -> line(null, "{countdown.$n.days} {countdown.$n.unit}", "{countdown.$n}", "{countdown.$n.days}") })),
         "Upcoming events" to (round(clockLabel("EEE d MMM"), pages(
             *events(4) { n -> item("{calendar.$n}", "{calendar.$n.when}", "{calendar.$n}") },
@@ -132,25 +133,25 @@ internal object ShapedLayouts {
         )),
         "Today's date" to (round(clockLabel("EEEE"), """
             {"type":"column","align":"center","children":[
-             {"type":"clock","format":"d","size":46,"color":"$INK","weight":"light"},
-             {"type":"clock","format":"MMMM","size":11,"color":"$SUB","weight":"bold"}]}""") to null),
+             {"type":"clock","format":"d","size":46,"color":"$INK","weight":"bold"},
+             {"type":"clock","format":"MMMM","size":13,"color":"$SUB","weight":"medium"}]}""") to null),
         "Month and agenda" to (round(clockLabel("EEEE"), pages(
-            """{"type":"column","align":"center","children":[{"type":"clock","format":"d","size":46,"color":"$INK","weight":"light"},{"type":"clock","format":"MMMM","size":11,"color":"$SUB","weight":"bold"}]}""",
+            """{"type":"column","align":"center","children":[{"type":"clock","format":"d","size":46,"color":"$INK","weight":"bold"},{"type":"clock","format":"MMMM","size":13,"color":"$SUB","weight":"medium"}]}""",
             *events(3) { n -> item("{calendar.$n}", "{calendar.$n.when}", "{calendar.$n}") },
         )) to null),
         "Month" to (round(clockLabel("EEEE"), """
             {"type":"column","align":"center","children":[
-             {"type":"clock","format":"d","size":46,"color":"$INK","weight":"light"},
-             {"type":"clock","format":"MMMM yyyy","size":11,"color":"$SUB","weight":"bold"}]}""") to null),
+             {"type":"clock","format":"d","size":46,"color":"$INK","weight":"bold"},
+             {"type":"clock","format":"MMMM yyyy","size":13,"color":"$SUB","weight":"medium"}]}""") to null),
         "Big clock" to (round(null, """
             {"type":"column","align":"center","children":[
              {"type":"analog","size":96,"handColor":"$INK","accent":"$POP","dialColor":"$STRONG"},
-             {"type":"clock","format":"EEE d","size":11,"color":"$SUB","weight":"bold","show":{"minHeight":150}}]}""") to null),
+             {"type":"clock","format":"EEE d","size":13,"color":"$SUB","weight":"medium","show":{"minHeight":150}}]}""") to null),
         "Clock and weather" to (round(clockLabel("EEE d"), pages(
-            """{"type":"row","verticalAlign":"center","background":"$TILE","cornerRadius":24,"padding":8,"children":[
+            """{"type":"row","verticalAlign":"center","children":[
              {"type":"clock","format":"hh","size":32,"color":"$INK","weight":"bold"},
              {"type":"spacer","size":6},
-             {"type":"clock","format":"mm","size":32,"color":"$INK","weight":"light"}]}""",
+             {"type":"clock","format":"mm","size":32,"color":"$INK","weight":"bold"}]}""",
             iconPage("weather", "{weather.temp}", "{weather.condition}"),
             big("{weather.h1.temp}", "{weather.h1.time}"),
         )) to pill(
@@ -160,7 +161,7 @@ internal object ShapedLayouts {
         "Weather gauge" to (round(null, """
             {"type":"column","align":"center","children":[
              {"type":"ring","value":"{weather.temp}","min":"{weather.low}","max":"{weather.high}","sweep":240,"text":"{weather.temp}","size":96,"thickness":13,"textSize":26,"color":"$POP","trackColor":"$TILE","textColor":"$INK"},
-             {"type":"text","text":"{weather.low} – {weather.high}","size":11,"color":"$SUB","weight":"bold","align":"center","maxLines":1,"show":{"minHeight":150}}]}""") to null),
+             {"type":"text","text":"{weather.low} – {weather.high}","size":13,"color":"$SUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":150}}]}""") to null),
         "Weather forecast" to (round(label("{weather.place}"), pages(
             iconPage("weather", "{weather.temp}", "{weather.condition}"),
             *events(3) { n -> iconPage("sun", "{weather.d$n.high} / {weather.d$n.low}", "{weather.d$n.day}", live = "{weather.d$n.icon}") },

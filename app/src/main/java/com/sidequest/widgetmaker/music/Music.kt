@@ -178,13 +178,24 @@ object Music {
         runCatching { file.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
-    /** Waits for a burst of changes (a new track sends several) to settle, then redraws once. */
+    /**
+     * Waits a moment for a burst of changes (a new track sends several) to settle, then redraws the widgets that
+     * show music (music players, the smart stack), all at once. The rest don't change, and redrawing them too
+     * (the frosted ones blur a picture each) held the music widgets back by a few seconds.
+     */
     private fun redrawSoon(context: Context) {
         val app = context.applicationContext
         pending?.cancel()
         pending = scope.launch {
-            delay(400)
-            AiWidget.refreshAll(app)
+            delay(150)
+            val store = com.sidequest.widgetmaker.data.DesignStore(app)
+            val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
+            kotlinx.coroutines.coroutineScope {
+                manager.getGlanceIds(AiWidget::class.java).forEach { id ->
+                    val design = store.designFor(manager.getAppWidgetId(id))?.design ?: return@forEach
+                    if (com.sidequest.widgetmaker.spec.WidgetTheme.playsMusic(design)) launch { AiWidget.refresh(app, id) }
+                }
+            }
         }
     }
 

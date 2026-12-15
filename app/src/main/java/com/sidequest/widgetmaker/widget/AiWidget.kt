@@ -367,8 +367,14 @@ private class Inputs(
                     if (hidden.isEmpty()) t else t.copy(feeds = com.sidequest.widgetmaker.feeds.DevicesMath.hide(t.feeds, hidden))
                 },
                 // Ambient is for music widgets; another design shown there gets One UI's frost instead.
+                // While nothing plays, it takes the style held down in its settings (One UI's frost unless picked).
                 theme = store.themeFor(appWidgetId).let { t ->
-                    if (t == WidgetTheme.ambient && saved?.design?.let(WidgetTheme::playsMusic) != true) WidgetTheme.oneui else t
+                    when {
+                        t != WidgetTheme.ambient -> t
+                        saved?.design?.let(WidgetTheme::playsMusic) != true -> WidgetTheme.oneui
+                        com.sidequest.widgetmaker.music.Music.current(context)?.playing != true -> store.ambientRestFor(appWidgetId)
+                        else -> t
+                    }
                 },
                 look = store.look,
                 shape = store.shapeFor(appWidgetId),

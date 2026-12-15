@@ -40,7 +40,8 @@ class HomeShots {
         val out = File("build/homeshots").apply { mkdirs() }
         val only = System.getProperty("shots.only")?.split(',')?.map { it.trim() }?.toSet()
         val drop = System.getProperty("shots.drop")?.split(",") ?: emptyList()
-        val tokens = Tokens(LocalDateTime.of(2026, 12, 2, 14, 30), 64, false, feeds = StarterShots.SAMPLE.filterKeys { k -> drop.none { k.startsWith(it) } })
+        val tokens = Tokens(LocalDateTime.of(2026, 12, 2, 14, 30), 64, false, feeds = StarterShots.SAMPLE.filterKeys { k -> drop.none { k.startsWith(it) } } +
+            (System.getProperty("shots.set")?.split(';')?.mapNotNull { kv -> kv.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0].trim() to it[1] } }?.toMap() ?: emptyMap()))
         val sizes = (System.getProperty("shots.sizes") ?: "170x80,170x170,170x340,350x170,350x350").split(",").map { it.split("x").let { (a, b) -> DpSize(a.toInt().dp, b.toInt().dp) } }
         val theme = WidgetTheme.everywhere.first { it.name == (System.getProperty("shots.theme") ?: "expressive") }
         Starters.all.filter { only == null || it.title in only }.forEach { s ->

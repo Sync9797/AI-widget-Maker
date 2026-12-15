@@ -109,8 +109,11 @@ internal object ShapedLayouts {
             {"type":"column","align":"center","children":[
              ${item("{calendar.1}", "{calendar.soon.in}", "{calendar.soon}")},
              {"type":"column","align":"center","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"},"children":[
-              {"type":"art","size":56,"cornerRadius":28},
-              {"type":"text","text":"{music.title}","size":13,"color":"$INK","weight":"bold","align":"center","maxLines":1}]},
+              {"type":"art","size":44,"cornerRadius":22,"show":{"minHeight":120}},
+              {"type":"text","text":"{music.title}","size":13,"color":"$INK","weight":"bold","align":"center","maxLines":1},
+              {"type":"spacer","size":4},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"minWidth":120},"children":[${StarterDesigns.musicButtons(small = true, tiny = true)}]},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"maxWidth":119},"children":[${StarterDesigns.musicButtons(small = true, tiny = true, noRestart = true)}]}]},
              {"type":"column","align":"center","show":{"ifEmpty":"{calendar.soon}{music.playing}"},"children":[
               ${iconPage("weather", "{weather.temp}", "{weather.outlook}")}]}]}""") to null),
         "Countdown" to (round(null, pages(

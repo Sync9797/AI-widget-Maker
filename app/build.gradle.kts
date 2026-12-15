@@ -15,8 +15,8 @@ android {
         applicationId = "com.sidequest.widgetmaker"
         minSdk = 26
         targetSdk = 35
-        versionCode = 103
-        versionName = "0.42.0"
+        versionCode = 104
+        versionName = "0.43.0"
         // Which commit this is (set by the GitHub build), so the app can tell when a newer build is out.
         buildConfigField("String", "GIT_SHA", "\"${System.getenv("GITHUB_SHA") ?: "dev"}\"")
     }
@@ -134,6 +134,8 @@ tasks.withType<Test>().configureEach {
     (project.findProperty("shotsDrop") as String?)?.let { systemProperty("shots.drop", it) }
     (project.findProperty("shotsFont") as String?)?.let { systemProperty("shots.font", it) }
     (project.findProperty("shotsShape") as String?)?.let { systemProperty("shots.shape", it) }
+    // -PshotsSet="music.title=Song;music.playing=yes" adds or replaces sample values.
+    (project.findProperty("shotsSet") as String?)?.let { systemProperty("shots.set", it) }
     // -PshotsHome draws starters through RemoteViews, as the home screen does (HomeShots), into build/homeshots.
     if (project.hasProperty("shotsHome")) systemProperty("shots.home", "1")
     if (project.hasProperty("shotsNight")) systemProperty("shots.night", "1")

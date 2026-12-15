@@ -174,6 +174,57 @@ internal object StarterDesigns {
           {"type":"text","text":"{health.heart.end}","size":10,"color":"$SUB","maxLines":1}]}""" else ""}]}"""
 
     /** The drive time as a chip over the traffic map: the car, the minutes and the delay when there is one. */
+    /**
+     * Restart (back), play/pause and skip, side by side. [small]: plain back and skip icons around a smaller play
+     * button, narrow enough for a 2×2, a circle or a side circle; [tiny] smaller still, and with [noRestart] just
+     * play/pause and skip, for a round shape under 120 dp (a 1×1 circle), where three don't fit; otherwise each in
+     * its own tile.
+     */
+    internal fun musicButtons(small: Boolean, tiny: Boolean = false, noRestart: Boolean = false) = if (tiny) """${if (noRestart) "" else """
+        {"type":"row","padding":2,"tap":"music:prev","children":[{"type":"icon","name":"previous","size":14,"color":"$INK"}]},"""}
+        {"type":"row","tone":"pop","cornerRadius":12,"padding":4,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":16,"color":"#FF3A1608"}]},
+        {"type":"row","padding":2,"tap":"music:next","children":[{"type":"icon","name":"next","size":14,"color":"$INK"}]}""" else if (small) """
+        {"type":"row","padding":4,"tap":"music:prev","children":[{"type":"icon","name":"previous","size":18,"color":"$INK"}]},
+        {"type":"spacer","size":4},
+        {"type":"row","tone":"pop","cornerRadius":16,"padding":6,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":20,"color":"#FF3A1608"}]},
+        {"type":"spacer","size":4},
+        {"type":"row","padding":4,"tap":"music:next","children":[{"type":"icon","name":"next","size":18,"color":"$INK"}]}""" else """
+        {"type":"row","background":"$TILE","cornerRadius":18,"padding":7,"tap":"music:prev","children":[{"type":"icon","name":"previous","size":18,"color":"$INK"}]},
+        {"type":"spacer","size":6},
+        {"type":"row","tone":"pop","cornerRadius":18,"padding":7,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":22,"color":"#FF3A1608"}]},
+        {"type":"spacer","size":6},
+        {"type":"row","background":"$TILE","cornerRadius":18,"padding":7,"tap":"music:next","children":[{"type":"icon","name":"next","size":18,"color":"$INK"}]}"""
+
+    /**
+     * What's playing with restart, play/pause and skip, laid out to fit: in a row beside the title when the widget
+     * is wide (from [wideFrom] dp) or one row tall, else the title over the buttons, centered (a 2×2, and round
+     * shapes like the circle and side circle at any size). Smaller buttons as it narrows. The art shows from 220 wide.
+     */
+    private fun nowPlaying(titleSize: Int, artistSize: Int, art: Int, wideFrom: Int): String {
+        val title = """{"type":"text","text":"{music.title}","size":$titleSize,"color":"$INK","weight":"bold","maxLines":1}"""
+        val artist = """{"type":"text","text":"{music.artist}","size":$artistSize,"color":"$SUB","maxLines":1,"show":{"minHeight":100}}"""
+        fun row(show: String, buttons: String) = """
+             {"type":"row","verticalAlign":"center","show":{$show},"children":[
+              {"type":"art","size":$art,"cornerRadius":${art / 2},"show":{"minWidth":220}},
+              {"type":"spacer","size":10,"show":{"minWidth":220}},
+              {"type":"column","grow":true,"children":[$title,$artist]},
+              {"type":"spacer","size":6},
+              $buttons]}"""
+        return listOf(
+            row(""""minWidth":$wideFrom""", musicButtons(small = false)),
+            // One row tall and narrower: small buttons, so the title keeps some room.
+            row(""""maxWidth":${wideFrom - 1},"maxHeight":99,"round":false""", musicButtons(small = true, tiny = true)),
+            """
+             {"type":"column","align":"center","show":{"maxWidth":${wideFrom - 1},"anyOf":[{"minHeight":100},{"round":true}]},"children":[
+              ${title.replace(""""maxLines"""", """"align":"center","maxLines"""")},
+              ${artist.replace(""""maxLines"""", """"align":"center","maxLines"""")},
+              {"type":"spacer","size":6},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"minWidth":120},"children":[${musicButtons(small = true)}]},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"maxWidth":119,"round":false},"children":[${musicButtons(small = true, tiny = true)}]},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"maxWidth":119,"round":true},"children":[${musicButtons(small = true, tiny = true, noRestart = true)}]}]}""",
+        ).joinToString(",")
+    }
+
     private fun trafficChip(size: Int, delayShow: String = "") = """
         {"type":"row","verticalAlign":"center","background":"$SOFT","cornerRadius":16,"padding":7,"show":{"ifSet":"{traffic.commute}"},"children":[
          {"type":"icon","name":"car","size":${size + 2},"color":"$STRONG"},
@@ -434,14 +485,7 @@ internal object StarterDesigns {
               {"type":"spacer","size":6},
               {"type":"text","text":"{calendar.1}","size":20,"color":"$INK","weight":"medium","maxLines":2},
               {"type":"text","text":"{calendar.1.where}","size":12,"color":"$SUB","maxLines":1,"show":{"minHeight":110,"ifSet":"{calendar.1.where}"}}]},
-             {"type":"row","verticalAlign":"center","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"},"children":[
-              {"type":"art","size":56,"cornerRadius":28,"show":{"minWidth":220}},
-              {"type":"spacer","size":12,"show":{"minWidth":220}},
-              {"type":"column","grow":true,"children":[
-               {"type":"text","text":"{music.title}","size":15,"color":"$INK","weight":"bold","maxLines":1},
-               {"type":"text","text":"{music.artist}","size":12,"color":"$SUB","maxLines":1,"show":{"minHeight":100}}]},
-              {"type":"spacer","size":8},
-              {"type":"row","tone":"pop","cornerRadius":18,"padding":8,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":22,"color":"#FF3A1608"}]}]},
+             {"type":"column","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"},"children":[${nowPlaying(titleSize = 15, artistSize = 12, art = 56, wideFrom = 260)}]},
              {"type":"column","show":{"ifEmpty":"{calendar.soon}{music.playing}"},"children":[
               {"type":"row","verticalAlign":"center","children":[
                {"type":"icon","name":"weather","size":40,"color":"$POP"},
@@ -452,12 +496,7 @@ internal object StarterDesigns {
               {"type":"spacer","size":10},
               {"type":"column","show":{"ifEmpty":"{calendar.soon}{music.playing}"},"children":[${hourPills()}]},
               {"type":"column","show":{"ifSet":"{calendar.soon}"},"children":[${eventTile(2)}]},
-              {"type":"row","verticalAlign":"center","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"},"children":[
-               {"type":"icon","name":"previous","size":22,"color":"$INK","tap":"music:prev"},
-               {"type":"spacer","size":10},
-               {"type":"progress","value":"{music.progress}","color":"$STRONG","trackColor":"$TILE","height":8,"grow":true,"tone":"strong"},
-               {"type":"spacer","size":10},
-               {"type":"icon","name":"next","size":22,"color":"$INK","tap":"music:next"}]}]}]}"""),
+              {"type":"progress","value":"{music.progress}","color":"$STRONG","trackColor":"$TILE","height":8,"tone":"strong","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"}}]}]}"""),
         ),
 
         // Clock & date
@@ -937,13 +976,20 @@ internal object StarterDesigns {
             "Now playing", "What's playing, with art and controls.",
             card("Now playing", 14, """
             {"type":"column","tap":"music","children":[
-             {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129},"children":[
+             {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129,"minWidth":230},"children":[
               {"type":"art","size":44,"cornerRadius":22},
               {"type":"spacer","size":10},
               {"type":"column","grow":true,"children":[
                {"type":"text","text":"{music.title}","size":13,"color":"$INK","weight":"bold","maxLines":1},
                {"type":"text","text":"{music.artist}","size":11,"color":"$SUB","maxLines":1}]},
-              {"type":"row","tone":"pop","cornerRadius":16,"padding":6,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":20,"color":"#FF3A1608"}]}]},
+              ${musicButtons(small = false)}]},
+             {"type":"column","grow":true,"align":"center","verticalAlign":"center","show":{"maxHeight":129,"maxWidth":229},"children":[
+              {"type":"text","text":"{music.title}","size":13,"color":"$INK","weight":"bold","align":"center","maxLines":1},
+              {"type":"text","text":"{music.artist}","size":11,"color":"$SUB","align":"center","maxLines":1,"show":{"minHeight":80}},
+              {"type":"spacer","size":6},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"minWidth":120},"children":[${musicButtons(small = true)}]},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"maxWidth":119,"round":false},"children":[${musicButtons(small = true, tiny = true)}]},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"maxWidth":119,"round":true},"children":[${musicButtons(small = true, tiny = true, noRestart = true)}]}]},
              {"type":"column","grow":true,"show":{"minHeight":130},"children":[
               {"type":"art","size":120,"cornerRadius":60,"show":{"minHeight":300,"maxWidth":299}},
               {"type":"spacer","size":10,"show":{"minHeight":300,"maxWidth":299}},
@@ -962,7 +1008,8 @@ internal object StarterDesigns {
                {"type":"spacer","grow":true},
                {"type":"text","text":"{music.length}","size":10,"color":"$SUB","maxLines":1}]},
               {"type":"spacer","size":8},
-              {"type":"row","align":"center","verticalAlign":"center","children":[
+              {"type":"row","align":"center","verticalAlign":"center","show":{"maxWidth":229},"children":[${musicButtons(small = false)}]},
+              {"type":"row","align":"center","verticalAlign":"center","show":{"minWidth":230},"children":[
                {"type":"row","background":"$TILE","cornerRadius":20,"padding":8,"tap":"music:prev","children":[{"type":"icon","name":"previous","size":20,"color":"$INK"}]},
                {"type":"spacer","size":14},
                {"type":"row","tone":"pop","cornerRadius":20,"padding":12,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":26,"color":"#FF3A1608"}]},
@@ -973,26 +1020,14 @@ internal object StarterDesigns {
             "Music mini", "A small player. Try the Pill shape.",
             card("Music mini", 12, """
             {"type":"column","verticalAlign":"center","tap":"music","children":[
-             {"type":"row","verticalAlign":"center","children":[
-              {"type":"art","size":40,"cornerRadius":20,"show":{"minWidth":200}},
-              {"type":"spacer","size":10,"show":{"minWidth":200}},
-              {"type":"column","grow":true,"children":[
-               {"type":"text","text":"{music.title}","size":13,"color":"$INK","weight":"bold","maxLines":1},
-               {"type":"text","text":"{music.artist}","size":11,"color":"$SUB","maxLines":1,"show":{"minHeight":110}}]},
-              {"type":"row","tone":"pop","cornerRadius":18,"padding":7,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":22,"color":"#FF3A1608"}]},
-              {"type":"spacer","size":8,"show":{"minWidth":240}},
-              {"type":"row","background":"$TILE","cornerRadius":18,"padding":7,"tap":"music:next","show":{"minWidth":240},"children":[{"type":"icon","name":"next","size":20,"color":"$INK"}]}]},
+             ${nowPlaying(titleSize = 13, artistSize = 11, art = 40, wideFrom = 240)},
              {"type":"column","show":{"minHeight":150},"children":[
               {"type":"spacer","size":10},
               {"type":"progress","value":"{music.progress}","color":"$STRONG","trackColor":"$TILE","height":8,"tone":"strong","show":{"ifSet":"{music.length}"}},
               {"type":"row","show":{"ifSet":"{music.length}","minHeight":190},"children":[
                {"type":"timer","of":"music","size":10,"color":"$SUB"},
                {"type":"spacer","grow":true},
-               {"type":"text","text":"{music.length}","size":10,"color":"$SUB","maxLines":1}]},
-              {"type":"row","align":"center","show":{"minHeight":230},"children":[
-               {"type":"row","background":"$TILE","cornerRadius":18,"padding":7,"tap":"music:prev","children":[{"type":"icon","name":"previous","size":20,"color":"$INK"}]},
-               {"type":"spacer","size":24},
-               {"type":"row","background":"$TILE","cornerRadius":18,"padding":7,"tap":"music:next","children":[{"type":"icon","name":"next","size":20,"color":"$INK"}]}]}]}]}"""),
+               {"type":"text","text":"{music.length}","size":10,"color":"$SUB","maxLines":1}]}]}]}"""),
         ),
 
         // Money, news & travel

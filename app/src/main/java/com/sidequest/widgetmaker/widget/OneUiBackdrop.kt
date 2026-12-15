@@ -152,15 +152,16 @@ object OneUiBackdrop {
         val cropW = (w / scale).roundToInt().coerceIn(1, art.width)
         val cropH = (h / scale).roundToInt().coerceIn(1, art.height)
         val crop = Bitmap.createBitmap(art, (art.width - cropW) / 2, (art.height - cropH) / 2, cropW, cropH)
-        val small = Bitmap.createScaledBitmap(crop, max(8, w / 10), max(8, h / 10), true)
-        return frost(small, outW, outH, saturation = 1.45, light = light)
+        // Less blurred and veiled than the wallpaper's frost, so you can make out the cover.
+        val small = Bitmap.createScaledBitmap(crop, max(16, w / 5), max(16, h / 5), true)
+        return frost(small, outW, outH, saturation = 1.25, light = light, cover = true)
     }
 
     /**
      * Blurs [small], frosts it like One UI, and scales it up with the faintest highlight. [light]: light glass
      * or dark (like the phone's light or dark mode); null to go by how bright the wallpaper is.
      */
-    private fun frost(small: Bitmap, outW: Int, outH: Int, saturation: Double = 1.35, light: Boolean? = null, clear: Boolean = false, sharp: Boolean = false): Result {
+    private fun frost(small: Bitmap, outW: Int, outH: Int, saturation: Double = 1.35, light: Boolean? = null, clear: Boolean = false, sharp: Boolean = false, cover: Boolean = false): Result {
         val smallW = small.width
         val smallH = small.height
         // 2. Blur it, see how bright it is, and frost it like One UI does.
@@ -173,6 +174,7 @@ object OneUiBackdrop {
         // Clear) is barely blurred, for those who'd rather have that when still.
         val radius = when {
             clear && sharp -> max(1, min(smallW, smallH) / 24)
+            cover -> max(1, min(smallW, smallH) / 20)
             clear -> max(2, min(smallW, smallH) / 10)
             else -> max(2, min(smallW, smallH) / 8)
         }
@@ -182,6 +184,8 @@ object OneUiBackdrop {
         // colors rich (more so in the dark), under a veil about half way to white, or half way to black.
         Backdrop.saturate(pixels, if (isLight) saturation else saturation + 0.25)
         when {
+            // Album art: a lighter veil, just enough to keep the text readable on it.
+            cover -> if (isLight) Backdrop.tint(pixels, 0xF7F5F3, 78) else Backdrop.tint(pixels, 0x121212, 92)
             clear -> if (isLight) Backdrop.tint(pixels, 0xFFFFFF, 56) else Backdrop.tint(pixels, 0x101010, 70)
             isLight -> Backdrop.tint(pixels, 0xF7F5F3, 120)
             else -> Backdrop.tint(pixels, 0x121212, 132)

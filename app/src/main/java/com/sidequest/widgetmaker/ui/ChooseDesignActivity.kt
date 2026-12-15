@@ -39,6 +39,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.sidequest.widgetmaker.data.DesignStore
@@ -79,6 +81,8 @@ class ChooseDesignActivity : ComponentActivity() {
             val picked = remember { store.designFor(appWidgetId) }
             var shape by remember { mutableStateOf(store.shapeFor(appWidgetId)) }
             var hiddenDevices by remember { mutableStateOf(store.hiddenDevices(appWidgetId)) }
+            // With Ambient: the style it takes while nothing plays (hold another style to pick it).
+            var rest by remember { mutableStateOf(store.ambientRestFor(appWidgetId)) }
             val theme = own ?: store.theme
 
             var refreshing by remember { mutableStateOf(false) }
@@ -227,13 +231,36 @@ class ChooseDesignActivity : ComponentActivity() {
                                 }, { Text("App default (${store.theme.label})") })
                                 // Ambient (album art) only for widgets that show music.
                                 val music = picked?.design?.let(WidgetTheme::playsMusic) == true
+                                val ambient = own == WidgetTheme.ambient
+                                val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
                                 (if (music) WidgetTheme.forMusic else WidgetTheme.everywhere).forEach { t ->
-                                    FilterChip(own == t, {
-                                        own = t
-                                        store.setThemeFor(appWidgetId, t)
-                                        apply()
-                                    }, { Text(t.label) })
+                                    HoldChip(
+                                        selected = own == t,
+                                        label = if (ambient && t == rest) "${t.label} (paused)" else t.label,
+                                        marked = ambient && t == rest,
+                                        onClick = {
+                                            own = t
+                                            store.setThemeFor(appWidgetId, t)
+                                            apply()
+                                        },
+                                        // With Ambient on, holding another style makes it the look while nothing plays.
+                                        onLongClick = if (ambient && t != WidgetTheme.ambient) {
+                                            {
+                                                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                rest = t
+                                                store.setAmbientRestFor(appWidgetId, t)
+                                                apply()
+                                            }
+                                        } else null,
+                                    )
                                 }
+                            }
+                            if (own == WidgetTheme.ambient) {
+                                Text(
+                                    "Album art while music plays; ${rest.label} when it's paused or stopped. Hold another style to change that.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
 
                             SheetLabel("Shape")
@@ -322,4 +349,36 @@ private fun SheetLabel(text: String) {
 private fun lastUpdated(context: android.content.Context): String {
     val snapshot = Feeds(context).snapshot()
     return snapshot.values["updated"]?.let { "Last updated $it" } ?: "Fetches weather, news and your other data now."
+}
+
+/**
+ * A style chip that can also be held down (with Ambient on: the style for while nothing plays). Looks like
+ * Material's filter chip, which can't be held; [marked] gets the accent outline.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@androidx.compose.runtime.Composable
+private fun HoldChip(selected: Boolean, label: String, marked: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    androidx.compose.material3.Surface(
+        shape = shape,
+        color = if (selected) colors.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, if (marked) colors.primary else colors.outlineVariant),
+        modifier = Modifier
+            .height(32.dp)
+            .clip(shape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = when {
+                    selected -> colors.onSecondaryContainer
+                    marked -> colors.primary
+                    else -> colors.onSurfaceVariant
+                },
+            )
+        }
+    }
 }

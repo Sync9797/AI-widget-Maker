@@ -101,6 +101,18 @@ class DesignStore(context: Context) {
         }.apply()
     }
 
+    /**
+     * The style an Ambient widget takes while nothing is playing (held down in its settings). One UI's frost
+     * unless another was picked; never Ambient itself.
+     */
+    fun ambientRestFor(appWidgetId: Int): WidgetTheme =
+        prefs.getString("ambient_rest_$appWidgetId", null)
+            ?.let { runCatching { WidgetTheme.valueOf(it) }.getOrNull() }?.let(WidgetTheme::current)
+            ?.takeIf { it != WidgetTheme.ambient } ?: WidgetTheme.oneui
+
+    fun setAmbientRestFor(appWidgetId: Int, theme: WidgetTheme) =
+        prefs.edit().putString("ambient_rest_$appWidgetId", theme.name).apply()
+
     /** The app picked for a tap kind (a package name, or "web"); null means ask (or use the system default). */
     fun tapApp(kind: TapKind): String? = prefs.getString("tap_app_${kind.name}", null)
 

@@ -277,6 +277,9 @@ internal object StarterDesigns {
         gapped((from..to).map { eventTile(it, if (it >= tallFrom) tallAt + (it - tallFrom) * 50 else 0) })
 
     /** A round "+" in the pop color that starts a new event. */
+    /** A new event: a filled disc with a plus, the main button. */
+    private const val ADD_EVENT_DISC = """{"type":"row","tone":"pop","cornerRadius":16,"padding":4,"tap":"calendar-new","children":[{"type":"text","text":" + ","size":17,"color":"#FF3A1608","weight":"bold","maxLines":1}]}"""
+
     private const val ADD_EVENT = """{"type":"row","tone":"pop","cornerRadius":16,"padding":4,"tap":"calendar-new","children":[{"type":"text","text":" + ","size":16,"color":"#FF3A1608","weight":"bold","maxLines":1}]}"""
 
     /** A big date: the day of the month in a pop tile. */
@@ -358,6 +361,44 @@ internal object StarterDesigns {
          {"type":"text","text":"{crypto.$symbol.price}","size":14,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
          {"type":"text","text":"{crypto.$symbol.change}","size":12,"color":"$INK","trendOf":"{crypto.$symbol.change}","maxLines":1}]}"""
 
+    /**
+     * The quiet label a widget opens with, as the Claude app's widgets do: a small icon and its subject in the soft
+     * ink, top left; [end] (JSON, optional) at the far end of the row.
+     */
+    private fun label(icon: String, text: String, end: String? = null) = """
+        {"type":"row","verticalAlign":"center","children":[
+         {"type":"icon","name":"$icon","size":16,"color":"$SUB"},
+         {"type":"spacer","size":6},
+         {"type":"text","text":"$text","size":15,"color":"$SUB","weight":"medium","grow":true,"maxLines":1}${end?.let { ",$it" }.orEmpty()}]}"""
+
+    /** A named level on the ground: its name and value (side by side when wide), and a thin bar under them. */
+    private fun meter(name: String, value: String, pct: String) = """
+        {"type":"column","children":[
+         {"type":"row","show":{"minWidth":250},"children":[
+          {"type":"text","text":"$name","size":15,"color":"$INK","weight":"medium","grow":true,"maxLines":1},
+          {"type":"text","text":"$value","size":15,"color":"$SUB","maxLines":1}]},
+         {"type":"column","show":{"maxWidth":249},"children":[
+          {"type":"text","text":"$name","size":15,"color":"$INK","weight":"medium","maxLines":1},
+          {"type":"text","text":"$value","size":15,"color":"$SUB","maxLines":1}]},
+         {"type":"spacer","size":6},
+         {"type":"progress","value":"$pct","color":"$STRONG","trackColor":"$TILE","height":6,"tone":"strong"}]}"""
+
+    /** Headline [n] as a row on the ground: the title, then its source, soft. */
+    private fun newsRow(n: Int, first: Boolean = false) = """
+        {"type":"column","show":{"ifSet":"{news.$n}"},"children":[
+         ${if (first) "" else """{"type":"spacer","size":12},"""}
+         {"type":"text","text":"{news.$n}","size":15,"color":"$INK","weight":"medium","maxLines":2},
+         {"type":"text","text":"{news.$n.source}","size":13,"color":"$SUB","maxLines":1}]}"""
+
+    /** Event [n] as a row on the ground: its title, and when, soft, at the end. */
+    private fun eventRow(n: Int) = """
+        {"type":"column","show":{"ifSet":"{calendar.$n}"},"tap":"{calendar.$n.link}","children":[
+         {"type":"spacer","size":12},
+         {"type":"row","verticalAlign":"center","children":[
+          {"type":"text","text":"{calendar.$n}","size":15,"color":"$INK","weight":"medium","grow":true,"maxLines":1},
+          {"type":"spacer","size":8},
+          {"type":"text","text":"{calendar.$n.when}","size":13,"color":"$SUB","maxLines":1}]}]}"""
+
     private fun headline(n: Int, minHeight: Int) = """
         {"type":"column","grow":true,"background":"$TILE","cornerRadius":16,"padding":10,"show":{"minHeight":$minHeight,"ifSet":"{news.$n}"},"children":[
          {"type":"text","text":"{news.$n.source}","size":10,"color":"$SUB","weight":"bold","maxLines":1},
@@ -374,21 +415,19 @@ internal object StarterDesigns {
         // Everyday
         Triple(
             "Countdown", "Counts the days to what's coming up.",
-            hero("Countdown", "flower", 14, """
+            hero("Countdown", "flower", 20, """
             {"type":"column","align":"center","verticalAlign":"center","children":[
-             {"type":"row","verticalAlign":"center","show":{"maxHeight":129},"children":[
-              {"type":"text","text":"{countdown.1.days}","size":26,"color":"$LIGHT","weight":"light","maxLines":1},
-              {"type":"text","text":" {countdown.1.unit}","size":11,"color":"$LSUB","maxLines":1}]},
-             {"type":"column","align":"center","show":{"minHeight":130},"children":[
-              {"type":"text","text":"{countdown.1}","size":11,"color":"$LSUB","weight":"bold","align":"center","maxLines":1},
-              {"type":"text","text":"{countdown.1.days}","size":52,"color":"$LIGHT","weight":"light","align":"center","maxLines":1},
-              {"type":"text","text":"{countdown.1.unit}","size":12,"color":"$LIGHT","weight":"medium","align":"center","maxLines":1},
-              {"type":"spacer","size":4},
-              {"type":"text","text":"{countdown.1.date}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1}]},
+             {"type":"text","text":"{countdown.1}","size":15,"color":"$LSUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":130}},
+             {"type":"row","verticalAlign":"bottom","children":[
+              {"type":"text","text":"{countdown.1.days}","size":48,"color":"$LIGHT","weight":"bold","maxLines":1,"show":{"minHeight":130}},
+              {"type":"text","text":"{countdown.1.days}","size":34,"color":"$LIGHT","weight":"bold","maxLines":1,"show":{"maxHeight":129}},
+              {"type":"text","text":" {countdown.1.unit}","size":15,"color":"$LSUB","maxLines":1}]},
+             {"type":"text","text":"{countdown.1.date}","size":13,"color":"$LSUB","align":"center","maxLines":1,"show":{"minHeight":130}},
              {"type":"column","align":"center","show":{"minHeight":250},"children":[
-              {"type":"spacer","size":8},
-              {"type":"text","text":"{countdown.2.text}","size":11,"color":"$LSUB","align":"center","maxLines":1,"show":{"ifSet":"{countdown.2}"}},
-              {"type":"text","text":"{countdown.3.text}","size":11,"color":"$LSUB","align":"center","maxLines":1,"show":{"ifSet":"{countdown.3}"}}]}]}"""),
+              {"type":"spacer","size":16},
+              {"type":"text","text":"{countdown.2.text}","size":13,"color":"$LSUB","align":"center","maxLines":1,"show":{"ifSet":"{countdown.2}"}},
+              {"type":"spacer","size":4},
+              {"type":"text","text":"{countdown.3.text}","size":13,"color":"$LSUB","align":"center","maxLines":1,"show":{"ifSet":"{countdown.3}"}}]}]}"""),
         ),
         Triple(
             "Daily briefing", "Weather, what's next and steps in tiles.",
@@ -642,31 +681,21 @@ internal object StarterDesigns {
         // Calendar
         Triple(
             "Upcoming events", "Today's date beside your next events.",
-            card("Upcoming events", 14, """
+            card("Upcoming events", 20, """
             {"type":"column","tap":"calendar","children":[
-             {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129},"children":[
-              ${dateBadge(18)},
-              {"type":"spacer","size":10},
-              {"type":"column","grow":true,"children":[
-               {"type":"text","text":"{calendar.1}","size":14,"color":"$INK","weight":"bold","maxLines":1,"show":{"ifSet":"{calendar.1}"}},
-               {"type":"text","text":"{calendar.1.time} · {calendar.1.day}","size":11,"color":"$SUB","maxLines":1,"show":{"ifSet":"{calendar.1}"}},
-               {"type":"text","text":"No events","size":13,"color":"$SUB","show":{"ifEmpty":"{calendar.1}"}}]},
-              $ADD_EVENT]},
-             {"type":"row","grow":true,"verticalAlign":"top","show":{"minHeight":130},"children":[
-              {"type":"column","show":{"minWidth":250},"children":[
-               {"type":"clock","format":"d","size":56,"color":"$INK","weight":"light"},
-               {"type":"row","tone":"strong","cornerRadius":12,"padding":4,"children":[{"type":"clock","format":" MMM · EEE ","size":11,"color":"$LIGHT","weight":"bold"}]},
-               {"type":"spacer","grow":true},
-               $ADD_EVENT]},
-              {"type":"spacer","size":14,"show":{"minWidth":250}},
-              {"type":"column","grow":true,"children":[
-               {"type":"row","height":42,"verticalAlign":"center","show":{"maxWidth":249},"children":[
-                {"type":"clock","format":"d","size":30,"color":"$INK","weight":"light"},
-                {"type":"spacer","size":6},
-                {"type":"clock","format":"MMM","size":12,"color":"$SUB","weight":"bold","grow":true},
-                $ADD_EVENT]},
-               {"type":"text","text":"Turn on Your calendar in Settings","size":13,"color":"$SUB","show":{"ifEmpty":"{calendar.d0.num}"}},
-               {"type":"column","grow":true,"scroll":true,"children":[${agendaItems()}]}]}]}]}"""),
+             {"type":"row","verticalAlign":"center","children":[
+              {"type":"icon","name":"calendar","size":16,"color":"$SUB"},
+              {"type":"spacer","size":6},
+              {"type":"clock","format":"EEE d MMM","size":15,"color":"$SUB","weight":"medium","grow":true},
+              $ADD_EVENT_DISC]},
+             {"type":"spacer","size":12},
+             {"type":"text","text":"Turn on Your calendar in Settings","size":15,"color":"$SUB","maxLines":2,"show":{"ifEmpty":"{calendar.d0.num}"}},
+             {"type":"text","text":"Nothing coming up","size":15,"color":"$SUB","maxLines":1,"show":{"ifSet":"{calendar.d0.num}","ifEmpty":"{calendar.1}"}},
+             {"type":"column","show":{"ifSet":"{calendar.1}"},"tap":"{calendar.1.link}","children":[
+              {"type":"text","text":"{calendar.1}","size":20,"color":"$INK","weight":"bold","maxLines":2},
+              {"type":"spacer","size":4},
+              {"type":"text","text":"{calendar.1.when}","size":15,"color":"$STRONG","weight":"medium","maxLines":1}]},
+             {"type":"column","show":{"minHeight":200},"children":[${(2..8).joinToString(",") { """{"type":"column","show":{"minHeight":${160 + 40 * (it - 1)}},"children":[${eventRow(it)}]}""" }}]}]}"""),
         ),
         Triple(
             "Today's date", "The date, and what's coming up when tall.",
@@ -1071,22 +1100,21 @@ internal object StarterDesigns {
         ),
         Triple(
             "Local news", "Top headlines for your town.",
-            card("Local news", 14, """
+            card("Local news", 20, """
             {"type":"column","tap":"news","children":[
-             {"type":"row","verticalAlign":"center","children":[
-              {"type":"icon","name":"news","size":16,"color":"$STRONG","tone":"strong"},
-              {"type":"text","text":" Local","size":13,"color":"$INK","weight":"bold","grow":true,"maxLines":1},
-              {"type":"clock","format":"h:mm","size":11,"color":"$SUB","show":{"minWidth":250}}]},
-             {"type":"spacer","size":6},
-             {"type":"column","grow":true,"tone":"strong","cornerRadius":18,"padding":10,"show":{"ifSet":"{news.1}"},"children":[
-              {"type":"text","text":"{news.1.source}","size":10,"color":"$LSUB","weight":"bold","maxLines":1,"show":{"minHeight":110}},
-              {"type":"text","text":"{news.1}","size":14,"color":"$LIGHT","weight":"bold","maxLines":3}]},
-             {"type":"row","show":{"minHeight":200},"children":[
-              {"type":"spacer","size":6},
-              ${headline(2, 0)},
-              {"type":"spacer","size":6,"show":{"minWidth":250}},
-              {"type":"column","grow":true,"show":{"minWidth":250},"children":[${headline(3, 0)}]}]},
-             {"type":"column","show":{"minHeight":300},"children":[{"type":"spacer","size":6},${headline(4, 0)}]}]}"""),
+             ${label("news", "Local news")},
+             {"type":"spacer","size":12,"show":{"minHeight":100}},
+             {"type":"spacer","size":4,"show":{"maxHeight":99}},
+             {"type":"text","text":"No headlines yet","size":15,"color":"$SUB","show":{"ifEmpty":"{news.1}"}},
+             {"type":"row","verticalAlign":"top","children":[
+              {"type":"column","grow":true,"show":{"ifSet":"{news.1}"},"children":[
+               {"type":"text","text":"{news.1}","size":17,"color":"$INK","weight":"bold","maxLines":3,"show":{"minHeight":120}},
+               {"type":"text","text":"{news.1}","size":15,"color":"$INK","weight":"bold","maxLines":1,"show":{"maxHeight":119}},
+               {"type":"spacer","size":4},
+               {"type":"text","text":"{news.1.source}","size":13,"color":"$STRONG","weight":"medium","maxLines":1,"show":{"minHeight":120}}]},
+              {"type":"spacer","size":20,"show":{"minWidth":250,"maxHeight":279}},
+              {"type":"column","grow":true,"show":{"minWidth":250,"maxHeight":279},"children":[${newsRow(2, first = true)}]}]},
+             {"type":"column","show":{"minHeight":280},"children":[${listOf(2 to 280, 3 to 280, 4 to 340, 5 to 400).joinToString(",") { (n, h) -> """{"type":"column","show":{"minHeight":$h},"children":[${newsRow(n)}]}""" }}]}]}"""),
         ),
         Triple(
             "Nearby events", "Concerts, games and shows near you.",
@@ -1146,30 +1174,23 @@ internal object StarterDesigns {
         ),
         Triple(
             "Battery", "Your battery big, and time left when tall.",
-            card("Battery", 16, """
-            {"type":"column","verticalAlign":"center","tap":"battery","children":[
+            card("Battery", 20, """
+            {"type":"column","tap":"battery","children":[
+             ${label("battery", "Battery", """{"type":"text","text":"{battery.temp}","size":15,"color":"$SUB","maxLines":1,"show":{"minWidth":250,"ifSet":"{battery.temp}"}}""")},
+             {"type":"spacer","grow":true},
              {"type":"row","verticalAlign":"center","children":[
-              {"type":"text","text":"{battery}%","size":30,"color":"$INK","weight":"light","maxLines":1,"grow":true},
-              {"type":"text","text":"{charging}","size":11,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop","maxLines":1,"show":{"ifSet":"{charging}"}}]},
-             {"type":"spacer","size":8},
-             {"type":"progress","value":"{battery}","color":"$STRONG","trackColor":"$TILE","height":22,"tone":"strong"},
-             {"type":"column","show":{"minHeight":150},"children":[
-              {"type":"spacer","size":10},
-              {"type":"row","children":[
-               ${statTile("{battery.left}", "left")},
-               {"type":"spacer","size":6,"show":{"minWidth":250}},
-               ${statTile("{battery.temp}", "temperature", ",\"show\":{\"minWidth\":250}")}]}]},
-             {"type":"column","show":{"minHeight":250},"children":[
-              {"type":"spacer","size":8},
-              {"type":"column","background":"$TILE","cornerRadius":18,"padding":10,"children":[
-               {"type":"row","children":[{"type":"text","text":"Memory","size":12,"color":"$INK","weight":"bold","grow":true},{"type":"text","text":"{phone.ram}","size":11,"color":"$SUB","maxLines":1}]},
-               {"type":"spacer","size":4},
-               {"type":"progress","value":"{phone.ramPct}","color":"$STRONG","trackColor":"$SOFT","height":8,"tone":"strong"},
-               {"type":"spacer","size":8},
-               {"type":"row","children":[{"type":"text","text":"Storage","size":12,"color":"$INK","weight":"bold","grow":true},{"type":"text","text":"{phone.storage}","size":11,"color":"$SUB","maxLines":1}]},
-               {"type":"spacer","size":4},
-               {"type":"progress","value":"{phone.storagePct}","color":"$STRONG","trackColor":"$SOFT","height":8,"tone":"strong"}]},
-              {"type":"text","text":"Drain {battery.drain}","size":11,"color":"$SUB","maxLines":1,"show":{"minHeight":330}}]}]}"""),
+              {"type":"text","text":"{battery}%","size":34,"color":"$INK","weight":"bold","maxLines":1,"show":{"maxHeight":279}},
+              {"type":"text","text":"{battery}%","size":48,"color":"$INK","weight":"bold","maxLines":1,"show":{"minHeight":280}},
+              {"type":"spacer","size":6},
+              {"type":"icon","name":"bolt","size":22,"color":"$STRONG","tone":"strong","show":{"ifSet":"{charging}"}}]},
+             {"type":"text","text":"{battery.left}","size":15,"color":"$SUB","maxLines":1,"show":{"minHeight":150,"ifSet":"{battery.left}"}},
+             {"type":"spacer","size":12},
+             {"type":"progress","value":"{battery}","color":"$STRONG","trackColor":"$TILE","height":10,"tone":"strong"},
+             {"type":"column","show":{"minHeight":280},"children":[
+              {"type":"spacer","size":24},
+              ${meter("Memory", "{phone.ram}", "{phone.ramPct}")},
+              {"type":"spacer","size":16},
+              ${meter("Storage", "{phone.storage}", "{phone.storagePct}")}]}]}"""),
         ),
         Triple(
             "Battery fill", "The widget fills up with your charge.",

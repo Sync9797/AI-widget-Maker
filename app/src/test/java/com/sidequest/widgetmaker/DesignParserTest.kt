@@ -25,9 +25,10 @@ class DesignParserTest {
         val design = DesignParser.parse(example)
         assertEquals("Calm clock", design.name)
         val root = design.root as ColumnNode
-        assertTrue(root.children[1] is ClockNode)
-        val row = root.children[2] as RowNode
-        assertEquals(IconName.battery, (row.children[1] as IconNode).name)
+        assertTrue(root.children[2] is ClockNode)
+        val label = root.children[0] as RowNode
+        assertEquals(IconName.calendar, (label.children[0] as IconNode).name)
+        assertEquals("{battery}%", (label.children[3] as com.sidequest.widgetmaker.spec.TextNode).text)
     }
 
     @Test

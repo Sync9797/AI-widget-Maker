@@ -141,6 +141,7 @@ object TapIntents {
             TapAction.NewEvent -> intent.putExtra("newEvent", true)
             TapAction.RefreshMap -> intent.putExtra("refreshMap", true)
             is TapAction.App -> intent.putExtra("app", action.packageName)
+            is TapAction.Notification -> intent.putExtra("notification", action.id)
         }
         // A distinct data URI per target, so each element gets its own PendingIntent.
         return intent.setData(Uri.parse("aiwidget://tap/" + action.hashCode().toUInt()))
@@ -154,6 +155,7 @@ object TapIntents {
         if (intent.getBooleanExtra("newEvent", false)) return TapAction.NewEvent
         if (intent.getBooleanExtra("refreshMap", false)) return TapAction.RefreshMap
         intent.getStringExtra("app")?.let { return TapAction.App(it) }
+        intent.getStringExtra("notification")?.let { return TapAction.Notification(it) }
         intent.getStringExtra("gameAction")?.let { a -> intent.getStringExtra("gameId")?.let { return TapAction.GameAction(a, it) } }
         intent.getLongArrayExtra("event")?.takeIf { it.size == 3 }?.let { return TapAction.CalendarEvent(it[0], it[1], it[2]) }
         return intent.getStringExtra("kind")?.let { runCatching { TapAction.Open(TapKind.valueOf(it)) }.getOrNull() }
@@ -182,6 +184,7 @@ object AppOpener {
             is TapAction.Media -> com.sidequest.widgetmaker.music.Music.control(context, action.command)
             TapAction.NewEvent -> start(context, Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI))
             TapAction.RefreshMap -> com.sidequest.widgetmaker.feeds.MapRefresh.start(context)
+            is TapAction.Notification -> com.sidequest.widgetmaker.notify.Alerts.open(context, action.id)
             is TapAction.App -> start(
                 context,
                 context.packageManager.getLaunchIntentForPackage(action.packageName)

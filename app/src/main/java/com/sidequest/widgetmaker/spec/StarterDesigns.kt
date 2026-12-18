@@ -282,6 +282,45 @@ internal object StarterDesigns {
          {"type":"spacer","size":4,"show":{"minHeight":130}},
          {"type":"text","text":"{devices.$n.name}","size":13,"color":"$SUB","align":"center","maxLines":1,"show":{"minHeight":130}}]}"""
 
+    /**
+     * Missed notification [n] as a row on the ground: its app's icon, who it's from over the message, and (when
+     * [ago]) how long ago, soft at the end. Tapping it opens it. [show] is its size rule (JSON, no braces).
+     */
+    private fun notifyRow(n: Int, ago: Boolean, show: String = "") = """
+        {"type":"column","show":{$show"ifSet":"{notify.$n.who}"},"children":[
+         {"type":"spacer","size":12},
+         {"type":"row","verticalAlign":"center","tap":"{notify.$n.open}","children":[
+          {"type":"appicon","packageName":"{notify.$n.package}","size":28},
+          {"type":"spacer","size":10},
+          {"type":"column","grow":true,"children":[
+           {"type":"text","text":"{notify.$n.who}","size":15,"color":"$INK","weight":"medium","maxLines":1},
+           {"type":"text","text":"{notify.$n.text}","size":13,"color":"$SUB","maxLines":1}]}${if (ago) """,
+          {"type":"spacer","size":8},
+          {"type":"text","text":"{notify.$n.ago}","size":13,"color":"$SUB","maxLines":1}""" else ""}]}]}"""
+
+    /** A count in a small pill of the accent. */
+    private fun countChip(value: String) =
+        """{"type":"text","text":"$value","size":13,"color":"$ON_POP","weight":"bold","chip":true,"tone":"pop"}"""
+
+    /**
+     * A phone level as a One UI pill: [icon] inside a bar filled to [value] (0-100), and [text] at its end. [levels]
+     * colors it by how full it is.
+     */
+    private fun phoneBar(icon: String, value: String, text: String, levels: String, show: String = "") = """
+        {"type":"column","show":{$show},"children":[
+         {"type":"progress","value":"$value","height":34,"color":"#FF4CD964","trackColor":"$TILE","levelOf":"$value",$levels,
+          "icon":"$icon","text":"$text","textSize":15,"textColor":"$INK"},
+         {"type":"spacer","size":8}]}"""
+
+    /** Fuller is worse (memory, storage, heat): green, then amber, then red. */
+    private const val FULLER_WORSE = """"levels":[{"from":0,"color":"#FF4CD964"},{"from":70,"color":"#FFFFB74D"},{"from":88,"color":"#FFFF5C5C"}]"""
+
+    /** A value of the phone's on the ground when there's only one line of room: an icon and the value. */
+    private fun phoneStat(icon: String, value: String, show: String = "") = """
+        {"type":"row","verticalAlign":"center","grow":true,"show":{$show},"children":[
+         {"type":"icon","name":"$icon","size":18,"color":"$SUB"},
+         {"type":"text","text":" $value","size":17,"color":"$INK","weight":"bold","maxLines":1}]}"""
+
     /** A filled pill button in the accent, for one action on a row. */
     private fun pillButton(text: String, tap: String) =
         """{"type":"text","text":"$text","size":13,"color":"$ON_POP","weight":"bold","chip":true,"tone":"pop","tap":"$tap","show":{"ifSet":"$tap"}}"""
@@ -359,6 +398,20 @@ internal object StarterDesigns {
            {"type":"text","text":"{events.$n}","size":15,"color":"$INK","weight":"medium","maxLines":1},
            {"type":"text","text":"{events.$n.venue}","size":13,"color":"$SUB","maxLines":1}]},
           {"type":"text","text":"{events.$n.when}","size":13,"color":"$SUB","maxLines":1,"show":{"minWidth":250}}]}]}"""
+
+    /**
+     * Today's date the way Samsung's calendar widget shows it: the month and year, the weekday under them, then the
+     * day of the month, huge. The names shorten when the widget is narrow, so no letters get cut.
+     */
+    private const val BIG_DATE = """
+        {"type":"clock","format":"MMM yyyy","size":17,"color":"$INK","weight":"bold","show":{"minWidth":140}},
+        {"type":"clock","format":"MMM","size":17,"color":"$INK","weight":"bold","show":{"maxWidth":139}},
+        {"type":"clock","format":"EEEE","size":15,"color":"$SUB","show":{"minWidth":160}},
+        {"type":"clock","format":"EEE","size":15,"color":"$SUB","show":{"maxWidth":159}},
+        {"type":"spacer","grow":true},
+        {"type":"clock","format":"d","size":88,"color":"$INK","weight":"bold","show":{"minWidth":140,"minHeight":180}},
+        {"type":"clock","format":"d","size":64,"color":"$INK","weight":"bold","show":{"minWidth":140,"maxHeight":179}},
+        {"type":"clock","format":"d","size":56,"color":"$INK","weight":"bold","show":{"maxWidth":139}}"""
 
     /** A big temperature: 34 bold, 48 when the widget is tall. */
     private fun bigTemp(extra: String = "") = """
@@ -573,15 +626,19 @@ internal object StarterDesigns {
               {"type":"text","text":"{weather.condition}","size":15,"color":"$SUB","maxLines":1,"grow":true},
               {"type":"text","text":"{weather.high} / {weather.low}","size":15,"color":"$SUB","maxLines":1,"show":{"minWidth":300}}]},
              {"type":"column","grow":true,"show":{"minHeight":130,"maxWidth":249},"children":[
-              ${label("pin", "{weather.place}")},
-              {"type":"spacer","size":8},
-              {"type":"row","verticalAlign":"center","children":[
-               {"type":"column","grow":true,"children":[${bigTemp()}]},
-               {"type":"icon","name":"weather","size":40,"color":"$POP"}]},
-              {"type":"text","text":"{weather.event}","size":15,"color":"$SUB","maxLines":1,"show":{"ifSet":"{weather.event}"}},
-              {"type":"text","text":"High {weather.high} · Low {weather.low}","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{weather.event}"}},
-              {"type":"column","show":{"minHeight":200},"children":[{"type":"spacer","size":16},${hours(3)}]},
-              {"type":"column","show":{"minHeight":300},"children":[{"type":"spacer","size":8},${(1..3).joinToString(",", transform = ::dayRow)}]}]},
+              {"type":"row","verticalAlign":"top","children":[
+               {"type":"column","grow":true,"children":[
+                {"type":"row","verticalAlign":"center","children":[
+                 {"type":"icon","name":"pin","size":14,"color":"$SUB"},
+                 {"type":"text","text":" {weather.place}","size":15,"color":"$SUB","weight":"medium","maxLines":1}]},
+                {"type":"text","text":"{weather.temp}","size":48,"color":"$INK","weight":"bold","maxLines":1}]},
+               {"type":"icon","name":"weather","size":52,"color":"$POP"}]},
+              {"type":"spacer","grow":true},
+              {"type":"text","text":"{weather.condition}","size":15,"color":"$INK","weight":"medium","maxLines":1,"show":{"ifEmpty":"{weather.event}"}},
+              {"type":"text","text":"{weather.event}","size":15,"color":"$INK","weight":"medium","maxLines":1,"show":{"ifSet":"{weather.event}"}},
+              {"type":"text","text":"H {weather.high}   L {weather.low}","size":15,"color":"$SUB","maxLines":1},
+              {"type":"column","show":{"minHeight":260},"children":[{"type":"spacer","size":16},${hours(3)}]},
+              {"type":"column","show":{"minHeight":350},"children":[{"type":"spacer","size":8},${(1..3).joinToString(",", transform = ::dayRow)}]}]},
              {"type":"column","grow":true,"show":{"minWidth":250,"minHeight":130},"children":[
               ${label("pin", "{weather.place}")},
               {"type":"spacer","size":8},
@@ -626,40 +683,33 @@ internal object StarterDesigns {
             card("Today's date", 20, """
             {"type":"column","tap":"calendar","children":[
              {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129},"children":[
-              {"type":"clock","format":"d","size":34,"color":"$STRONG","weight":"bold","tone":"strong"},
+              {"type":"clock","format":"d","size":40,"color":"$INK","weight":"bold"},
               {"type":"spacer","size":12},
               {"type":"column","grow":true,"children":[
-               {"type":"clock","format":"EEEE","size":17,"color":"$INK","weight":"bold"},
-               {"type":"clock","format":"MMMM yyyy","size":13,"color":"$SUB"}]}]},
-             {"type":"column","grow":true,"show":{"minHeight":130},"children":[
-              ${dateLabel("calendar", "MMMM yyyy")},
-              {"type":"spacer","grow":true},
-              {"type":"clock","format":"d","size":48,"color":"$STRONG","weight":"bold","tone":"strong"},
-              {"type":"clock","format":"EEEE","size":20,"color":"$INK","weight":"bold"},
-              {"type":"column","show":{"minHeight":250},"children":[
-               {"type":"spacer","size":4},
-               {"type":"text","text":"Nothing coming up","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{calendar.1}"}},
-               ${eventRows(1, 4, 250)}]},
-              {"type":"spacer","grow":true,"show":{"maxHeight":249}}]}]}"""),
+               {"type":"clock","format":"EEEE","size":17,"color":"$INK","weight":"bold","show":{"minWidth":200}},
+               {"type":"clock","format":"EEE","size":17,"color":"$INK","weight":"bold","show":{"maxWidth":199}},
+               {"type":"clock","format":"MMM yyyy","size":13,"color":"$SUB"}]}]},
+             {"type":"column","grow":true,"show":{"minHeight":130},"children":[$BIG_DATE]},
+             {"type":"column","show":{"minHeight":280},"children":[
+              {"type":"spacer","size":8},
+              {"type":"text","text":"Nothing coming up","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{calendar.1}"}},
+              ${eventRows(1, 4, 280)}]}]}"""),
         ),
         Triple(
             "Month and agenda", "This month beside your next events.",
             card("Month and agenda", 16, """
             {"type":"column","tap":"calendar","children":[
              {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129},"children":[
-              {"type":"clock","format":"d","size":34,"color":"$STRONG","weight":"bold","tone":"strong"},
+              {"type":"clock","format":"d","size":40,"color":"$INK","weight":"bold"},
               {"type":"spacer","size":12},
               {"type":"column","grow":true,"children":[
-               {"type":"clock","format":"EEEE","size":15,"color":"$INK","weight":"bold"},
+               {"type":"clock","format":"EEEE","size":15,"color":"$INK","weight":"bold","show":{"minWidth":200}},
+               {"type":"clock","format":"EEE","size":15,"color":"$INK","weight":"bold","show":{"maxWidth":199}},
                {"type":"text","text":"{calendar.1}","size":13,"color":"$SUB","maxLines":1,"show":{"ifSet":"{calendar.1}"}},
                {"type":"text","text":"Nothing coming up","size":13,"color":"$SUB","show":{"ifEmpty":"{calendar.1}"}}]}]},
              {"type":"column","grow":true,"show":{"minHeight":130,"maxWidth":299,"maxHeight":299},"children":[
-              ${dateLabel("calendar", "MMMM yyyy")},
-              {"type":"spacer","grow":true},
-              {"type":"clock","format":"d","size":48,"color":"$STRONG","weight":"bold","tone":"strong"},
-              {"type":"clock","format":"EEEE","size":20,"color":"$INK","weight":"bold"},
-              {"type":"text","text":"{calendar.1}","size":15,"color":"$SUB","maxLines":1,"show":{"minHeight":170,"ifSet":"{calendar.1}"}},
-              {"type":"spacer","grow":true}]},
+              $BIG_DATE,
+              {"type":"text","text":"{calendar.1}","size":15,"color":"$SUB","maxLines":1,"show":{"minHeight":240,"ifSet":"{calendar.1}"}}]},
              {"type":"month","grow":true,"size":13,"color":"$INK","accent":"$POP","show":{"minHeight":300,"maxWidth":299}},
              {"type":"row","verticalAlign":"top","grow":true,"show":{"minWidth":300,"minHeight":130},"children":[
               {"type":"month","grow":true,"header":false,"size":13,"color":"$INK","accent":"$POP"},
@@ -1111,6 +1161,74 @@ internal object StarterDesigns {
              {"type":"column","show":{"minWidth":300,"minHeight":250},"children":[
               {"type":"spacer","size":12},
               {"type":"row","verticalAlign":"top","children":[${gapped(listOf(deviceRing(5), deviceRing(6), deviceRing(7), deviceRing(8)), 8)}]}]}]}"""),
+        ),
+
+        Triple(
+            "Phone health", "Memory, storage and heat, as bars.",
+            card("Phone health", 16, """
+            {"type":"column","verticalAlign":"center","tap":"battery","children":[
+             {"type":"row","verticalAlign":"center","show":{"maxHeight":129},"children":[
+              ${phoneStat("memory", "{phone.ramPct}%")},
+              ${phoneStat("storage", "{phone.storagePct}%")},
+              ${phoneStat("thermometer", "{battery.temp}", "\"minWidth\":250")}]},
+             {"type":"column","show":{"minHeight":130},"children":[
+              {"type":"column","show":{"minHeight":250},"children":[
+               ${label("phone", "Phone", """{"type":"text","text":"{battery.tempState}","size":15,"color":"$SUB","maxLines":1}""")},
+               {"type":"spacer","size":12}]},
+              ${phoneBar("memory", "{phone.ramPct}", "{phone.ramPct}%", FULLER_WORSE)},
+              ${phoneBar("storage", "{phone.storagePct}", "{phone.storageFree}", FULLER_WORSE)},
+              ${phoneBar("thermometer", "{battery.tempPct}", "{battery.temp}", """"levels":[{"from":0,"color":"#FF4CD964"},{"from":60,"color":"#FFFFB74D"},{"from":77,"color":"#FFFF5C5C"}]""")},
+              ${phoneBar("battery", "{battery}", "{battery}%", DEVICE_LEVELS, "\"minHeight\":200")}]}]}"""),
+        ),
+
+        // Notifications
+        Triple(
+            "Missed notifications", "Texts you missed, or a smile if none.",
+            card("Missed notifications", 20, """
+            {"type":"column","tap":"{notify.1.open}","children":[
+             {"type":"column","grow":true,"show":{"ifEmpty":"{notify.count}"},"children":[
+              {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129},"children":[
+               {"type":"icon","name":"smile","size":30,"color":"$STRONG","tone":"strong"},
+               {"type":"spacer","size":12},
+               {"type":"text","text":"{notify.phrase}","size":17,"color":"$INK","weight":"bold","grow":true,"maxLines":1}]},
+              {"type":"column","grow":true,"show":{"minHeight":130},"children":[
+               ${label("bell", "Notifications")},
+               {"type":"spacer","grow":true},
+               {"type":"row","children":[
+                {"type":"spacer","grow":true},
+                {"type":"icon","name":"smile","size":64,"color":"$STRONG","tone":"strong","show":{"minHeight":170}},
+                {"type":"icon","name":"smile","size":44,"color":"$STRONG","tone":"strong","show":{"maxHeight":169}},
+                {"type":"spacer","grow":true}]},
+               {"type":"spacer","grow":true},
+               {"type":"row","children":[
+                {"type":"spacer","grow":true},
+                {"type":"text","text":"{notify.empty}","size":15,"color":"$INK","weight":"medium","maxLines":1},
+                {"type":"spacer","grow":true}]}]}]},
+             {"type":"column","grow":true,"show":{"ifSet":"{notify.count}"},"children":[
+              {"type":"row","verticalAlign":"center","grow":true,"show":{"maxHeight":129},"children":[
+               {"type":"appicon","packageName":"{notify.1.package}","size":28},
+               {"type":"spacer","size":10},
+               {"type":"column","grow":true,"children":[
+                {"type":"text","text":"{notify.1.who}","size":15,"color":"$INK","weight":"medium","maxLines":1},
+                {"type":"text","text":"{notify.1.text}","size":13,"color":"$SUB","maxLines":1}]},
+               {"type":"spacer","size":8},
+               ${countChip("{notify.count}")}]},
+              {"type":"column","show":{"minHeight":130,"maxWidth":249},"children":[
+               ${label("bell", "Missed")},
+               {"type":"text","text":"{notify.new}","size":34,"color":"$INK","weight":"bold","maxLines":1},
+               ${notifyRow(1, false)},
+               ${notifyRow(2, false, "\"minHeight\":200,")},
+               ${notifyRow(3, false, "\"minHeight\":280,")},
+               ${notifyRow(4, false, "\"minHeight\":330,")},
+               ${notifyRow(5, false, "\"minHeight\":380,")}]},
+              {"type":"column","show":{"minHeight":130,"minWidth":250},"children":[
+               ${label("bell", "Missed", """{"type":"text","text":"{notify.new}","size":15,"color":"$SUB","maxLines":1}""")},
+               ${notifyRow(1, true)},
+               ${notifyRow(2, true, "\"minHeight\":160,")},
+               ${notifyRow(3, true, "\"minHeight\":210,")},
+               ${notifyRow(4, true, "\"minHeight\":260,")},
+               ${notifyRow(5, true, "\"minHeight\":310,")},
+               ${notifyRow(6, true, "\"minHeight\":360,")}]}]}]}"""),
         ),
 
         // Side Quest

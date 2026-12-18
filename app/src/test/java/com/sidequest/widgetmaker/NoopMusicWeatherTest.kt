@@ -198,8 +198,13 @@ class SquareCellTest {
     }
 
     @Test
-    fun offWithOneUiProportionsOrForOtherShapes() {
+    fun offWithoutOneUiProportions() {
         assertEquals(260, com.sidequest.widgetmaker.spec.Shapes.panel(170, 260, design, look.copy(squareCells = false)).height)
-        assertEquals(260, com.sidequest.widgetmaker.spec.Shapes.panel(170, 260, design.copy(shape = com.sidequest.widgetmaker.spec.WidgetShape.arch), look).height)
+    }
+
+    // Every other shape (arches, pebbles...) lines up with Samsung's own widgets too, so a row of them matches.
+    @Test
+    fun otherShapesGetTheOneUiMarginToo() {
+        assertEquals(194, com.sidequest.widgetmaker.spec.Shapes.panel(170, 260, design.copy(shape = com.sidequest.widgetmaker.spec.WidgetShape.arch), look).height)
     }
 }

@@ -11,8 +11,9 @@ import android.service.notification.NotificationListenerService
 
 /**
  * Notification access lets the app see the phone's media sessions: this
- * follows them and keeps the music widgets up to date. It doesn't read
- * notifications themselves.
+ * follows them and keeps the music widgets up to date. It also keeps the
+ * missed-notifications widget up to date (see [com.sidequest.widgetmaker.notify.Alerts]):
+ * what it shows stays on the phone.
  */
 class MusicListener : NotificationListenerService() {
     private var sessions: MediaSessionManager? = null
@@ -33,7 +34,17 @@ class MusicListener : NotificationListenerService() {
         follow()
         // This service keeps running, so battery widgets can follow the battery right away too.
         com.sidequest.widgetmaker.widget.BatteryWatch.watch(this)
+        com.sidequest.widgetmaker.notify.Alerts.sync(this)
     }
+
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) =
+        com.sidequest.widgetmaker.notify.Alerts.sync(this)
+
+    override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) =
+        com.sidequest.widgetmaker.notify.Alerts.sync(this)
+
+    override fun onNotificationRankingUpdate(rankingMap: RankingMap?) =
+        com.sidequest.widgetmaker.notify.Alerts.sync(this)
 
     override fun onListenerDisconnected() {
         runCatching { sessions?.removeOnActiveSessionsChangedListener(onSessions) }

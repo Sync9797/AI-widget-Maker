@@ -43,6 +43,9 @@ sealed interface TapAction {
 
     /** Fetches the traffic map (and traffic) again now ("refresh-map"). */
     data object RefreshMap : TapAction
+
+    /** Opens a missed notification, as tapping it in the shade would ("notify:<id>"). */
+    data class Notification(val id: String) : TapAction
 }
 
 /**
@@ -190,6 +193,9 @@ object Taps {
         }
         if (value.startsWith("music:")) {
             return value.removePrefix("music:").takeIf { it in setOf("toggle", "next", "prev") }?.let { TapAction.Media(it) }
+        }
+        if (value.startsWith("notify:")) {
+            return value.removePrefix("notify:").takeIf { Regex("[a-z0-9]{1,13}").matches(it) }?.let { TapAction.Notification(it) }
         }
         if (value == "calendar-new") return TapAction.NewEvent
         if (value == REFRESH_MAP) return TapAction.RefreshMap

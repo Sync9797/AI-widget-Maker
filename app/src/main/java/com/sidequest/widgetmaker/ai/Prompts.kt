@@ -208,8 +208,14 @@ Live data from the internet (refreshed every 15 to 60 minutes, as set in Setting
   reached!", {health.sleep.light}, {health.sleep.awake}, {health.sleep.avg} (7-day average),
   {health.sleep.vsAvg} "24m more than usual".
 - Phone: {battery.left} "About 9 h left" or "Full in 40 min", {battery.drain} "3.1%/h", {battery.temp},
+  {battery.tempPct} (0-100, for a bar), {battery.tempState} "Normal", "Warm" or "Hot",
   {phone.ram} "5.2 GB of 8 GB", {phone.ramPct}, {phone.ramFree}, {phone.storage}, {phone.storagePct},
-  {phone.storageFree}.
+  {phone.storageFree}, {phone.storageFreePct}.
+- Missed notifications (texts and chats unless the user picks every app): {notify.count} (set only when
+  something's waiting: use "show":{"ifSet":"{notify.count}"} / {"ifEmpty":"{notify.count}"}), {notify.new} "3 new",
+  {notify.empty} "Nothing new", {notify.phrase} a short catchphrase like "All good"; N = 1 to 6: {notify.N.who},
+  {notify.N.text}, {notify.N.app}, {notify.N.ago} "5m", {notify.N.line} "Mom · Call me", {notify.N.open} (a tap
+  that opens it), {notify.N.package} (an "appicon" packageName shows that app's icon). Icon "smile" for nothing new.
 - Heart rate chart: {health.heart.series} (for a chart), {health.heart.last} latest bpm, {health.heartMin},
   {health.heartMid}, {health.heartMax}, {health.heart.start}/{health.heart.mid}/{health.heart.end} times like "7:55 AM".
 - NOOP-style rings: Charge {health.charge}; Effort {health.effort} with {health.effort.pct} (0-100, for a

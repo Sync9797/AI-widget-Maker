@@ -511,8 +511,9 @@ private fun PreviewNode(node: Node, tokens: Tokens, paint: PreviewPaint, fit: Fi
         is com.sidequest.widgetmaker.spec.AppIconNode -> {
             val context = LocalContext.current
             val px = (node.size * paint.k * context.resources.displayMetrics.density).toInt()
-            val mono = remember(node.packageName, px, node.mono) { if (node.mono) com.sidequest.widgetmaker.widget.AppIcons.mono(context, node.packageName, px) else null }
-            val icon = remember(node.packageName, px, node.mono) { if (node.mono) null else com.sidequest.widgetmaker.widget.AppIcons.bitmap(context, node.packageName, px) }
+            val pkg = tokens.fill(node.packageName).trim()
+            val mono = remember(pkg, px, node.mono) { if (node.mono) com.sidequest.widgetmaker.widget.AppIcons.mono(context, pkg, px) else null }
+            val icon = remember(pkg, px, node.mono) { if (node.mono) null else com.sidequest.widgetmaker.widget.AppIcons.bitmap(context, pkg, px) }
             val size = (node.size * paint.k).dp
             when {
                 mono != null -> Image(mono.asImageBitmap(), contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(paint(Role.Text, "#FFFFFFFF")))

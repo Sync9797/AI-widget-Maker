@@ -111,6 +111,8 @@ data class SourcesForm(
     val health: Boolean,
     val stepGoal: String,
     val monsterQuest: Boolean,
+    /** Missed notifications: only messaging apps. */
+    val messagesOnly: Boolean = true,
 ) {
     companion object {
         fun from(s: FeedSettings) = SourcesForm(
@@ -132,6 +134,7 @@ data class SourcesForm(
             health = s.health,
             stepGoal = s.stepGoal.toString(),
             monsterQuest = s.monsterQuest,
+            messagesOnly = s.messagesOnly,
         )
     }
 }
@@ -529,6 +532,7 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
                 health = form.health,
                 stepGoal = form.stepGoal.trim().replace(",", "").toIntOrNull()?.coerceIn(500, 100_000) ?: 8000,
                 monsterQuest = form.monsterQuest,
+                messagesOnly = form.messagesOnly,
             )
             feeds.settings = settings
             FeedWorker.schedule(getApplication())

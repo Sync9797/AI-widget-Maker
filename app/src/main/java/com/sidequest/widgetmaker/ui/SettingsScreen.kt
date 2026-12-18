@@ -313,6 +313,24 @@ fun SettingsContent(viewModel: MakerViewModel, state: MakerState, columns: Int, 
             }
 
             Section(
+                "Notifications",
+                "A widget of notifications you haven't seen yet (a smile when there are none). It uses the same notification " +
+                    "access as music, leaves out silent and ongoing ones, and keeps what it shows on this phone.",
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Only messaging apps", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Texts and chats (Messages, WhatsApp, Signal, Telegram, Discord…). Off shows every app's notifications that alert you.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Switch(checked = form.messagesOnly, onCheckedChange = { form = form.copy(messagesOnly = it) })
+                }
+                MusicControls(forNotifications = true)
+            }
+
+            Section(
                 "Side Quest",
                 "Widgets for the game: your eggs and how far to hatch, monsters out on adventures, and your steps and sleep.",
             ) {
@@ -923,7 +941,7 @@ private fun CountdownControls(list: List<com.sidequest.widgetmaker.feeds.Countdo
 
 /** Shows whether music access is allowed, with the way to allow it. */
 @Composable
-private fun MusicControls() {
+private fun MusicControls(forNotifications: Boolean = false) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(Music.hasAccess(context)) }
     // Checks again on coming back from Android's settings.
@@ -932,11 +950,16 @@ private fun MusicControls() {
         onPauseOrDispose {}
     }
     Text(
-        if (allowed) "Allowed: music widgets show what's playing." else "Not allowed yet. Play/pause still works, but the widget can't show the song.",
+        when {
+            forNotifications && allowed -> "Allowed: the notifications widget is ready."
+            forNotifications -> "Not allowed yet: the notifications widget asks you to allow it."
+            allowed -> "Allowed: music widgets show what's playing."
+            else -> "Not allowed yet. Play/pause still works, but the widget can't show the song."
+        },
         style = MaterialTheme.typography.bodySmall,
     )
     if (!allowed) {
-        TextButton(onClick = { runCatching { context.startActivity(Music.accessIntent(context)) } }) { Text("Allow music access") }
+        TextButton(onClick = { runCatching { context.startActivity(Music.accessIntent(context)) } }) { Text(if (forNotifications) "Allow notification access" else "Allow music access") }
         Text(
             "If Android says it's a restricted setting (apps not from the Play Store, Android 13+): open App info below, " +
                 "tap ⋮ at the top, choose \"Allow restricted settings\", then come back and try again.",

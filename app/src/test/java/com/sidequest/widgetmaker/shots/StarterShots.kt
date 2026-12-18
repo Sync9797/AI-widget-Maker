@@ -197,6 +197,17 @@ class StarterShots {
         )
 
         val SAMPLE = NOOP_SAMPLE + mapOf(
+            "battery.temp" to "91°F", "battery.tempPct" to "44", "battery.tempState" to "Normal",
+            "phone.ram" to "5.2 GB of 8.0 GB", "phone.ramPct" to "65", "phone.ramFree" to "2.8 GB free",
+            "phone.storage" to "143 GB of 256 GB", "phone.storagePct" to "56", "phone.storageFree" to "113 GB free", "phone.storageFreePct" to "44",
+            "notify.access" to "yes", "notify.empty" to "Nothing new", "notify.phrase" to "All good",
+            "notify.count" to "3", "notify.new" to "3 new",
+            "notify.1.who" to "Mom", "notify.1.text" to "Call me when you're free tonight", "notify.1.app" to "Messages", "notify.1.package" to "com.google.android.apps.messaging",
+            "notify.1.initial" to "M", "notify.1.ago" to "2m", "notify.1.line" to "Mom · Call me when you're free tonight", "notify.1.open" to "notify:a1",
+            "notify.2.who" to "Sam · Group chat", "notify.2.text" to "See you at 7, bring the speaker", "notify.2.app" to "WhatsApp", "notify.2.package" to "com.whatsapp",
+            "notify.2.initial" to "S", "notify.2.ago" to "18m", "notify.2.line" to "Sam · See you at 7", "notify.2.open" to "notify:a2",
+            "notify.3.who" to "Jordan", "notify.3.text" to "Photo", "notify.3.app" to "Signal", "notify.3.package" to "org.thoughtcrime.securesms",
+            "notify.3.initial" to "J", "notify.3.ago" to "1h", "notify.3.line" to "Jordan · Photo", "notify.3.open" to "notify:a3",
             "weather.event" to "Rain possible tonight", "weather.code" to "61", "weather.isDay" to "1",
             "weather.mc" to "partly_cloudy_day_rain", "weather.h1.mc" to "clear_day", "weather.h2.mc" to "partly_cloudy_day",
             "weather.h3.mc" to "rain", "weather.h4.mc" to "thunderstorms_day_rain", "weather.h5.mc" to "overcast_day",

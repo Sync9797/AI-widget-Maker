@@ -60,6 +60,9 @@ data class FeedSettings(
 
     /** Side Quest (the game), when it's installed. */
     val monsterQuest: Boolean = true,
+
+    /** The missed-notifications widget shows only texts and chats (not every app's notifications). */
+    val messagesOnly: Boolean = true,
 ) {
     val weatherReady get() = place != null
     val cryptoReady get() = coins.isNotEmpty()

@@ -248,6 +248,7 @@ class AiWidget : GlanceAppWidget() {
                     com.sidequest.widgetmaker.feeds.NoopMath.merge(values, com.sidequest.widgetmaker.feeds.NoopBridge.values(context)) +
                         com.sidequest.widgetmaker.music.Music.values(context) +
                         com.sidequest.widgetmaker.feeds.Phone.values(context) +
+                        com.sidequest.widgetmaker.notify.Alerts.values(context) +
                         com.sidequest.widgetmaker.feeds.Devices.values(context) +
                         com.sidequest.widgetmaker.spec.Smart.timeOfDay(LocalDateTime.now()) +
                         com.sidequest.widgetmaker.spec.Smart.calendarSoon(values, System.currentTimeMillis()) +
@@ -894,8 +895,10 @@ private fun GlanceNode(node: Node, tokens: Tokens, paint: Paint, fit: Fit, base:
         is com.sidequest.widgetmaker.spec.AppIconNode -> {
             val px = (node.size * paint.k * context.resources.displayMetrics.density).toInt()
             val size = (node.size * paint.k).dp
-            val mono = if (node.mono) AppIcons.mono(context, node.packageName, px) else null
-            val icon = if (node.mono) null else AppIcons.bitmap(context, node.packageName, px)
+            // The package can be a value, like "{notify.1.package}", so a row shows its own app's icon.
+            val pkg = tokens.fill(node.packageName).trim()
+            val mono = if (node.mono) AppIcons.mono(context, pkg, px) else null
+            val icon = if (node.mono) null else AppIcons.bitmap(context, pkg, px)
             when {
                 mono != null -> Image(provider = ImageProvider(mono), contentDescription = null, modifier = modifier.size(size),
                     colorFilter = ColorFilter.tint(paint(Role.Text, "#FFFFFFFF")))
@@ -1154,6 +1157,11 @@ fun iconRes(name: IconName): Int = when (name) {
     IconName.band -> R.drawable.icon_band
     IconName.bluetooth -> R.drawable.icon_bluetooth
     IconName.sparkle -> R.drawable.icon_sparkle
+    IconName.bell -> R.drawable.icon_bell
+    IconName.smile -> R.drawable.icon_smile
+    IconName.memory -> R.drawable.icon_memory
+    IconName.storage -> R.drawable.icon_storage
+    IconName.thermometer -> R.drawable.icon_thermometer
 }
 
 /**

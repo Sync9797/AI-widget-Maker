@@ -43,8 +43,8 @@ object PhoneMath {
 
     /**
      * battery.left ("About 9 h left", "Full in 40 min"), battery.drain
-     * ("3.1%/h"), battery.temp, phone.ram/.ramPct/.ramFree, phone.storage/
-     * .storagePct/.storageFree.
+     * ("3.1%/h"), battery.temp/.tempPct (0-100, 20 to 50 °C)/.tempState ("Normal", "Warm", "Hot"),
+     * phone.ram/.ramPct/.ramFree, phone.storage/.storagePct/.storageFree/.storageFreePct.
      */
     fun values(
         level: Int?,
@@ -74,6 +74,13 @@ object PhoneMath {
         tempTenthsC?.let {
             val c = it / 10.0
             out["battery.temp"] = if (fahrenheit) "${(c * 9 / 5 + 32).roundToInt()}°F" else "${c.roundToInt()}°C"
+            // For a bar: 20 °C empty to 50 °C full (phones slow down past about 45).
+            out["battery.tempPct"] = ((c - 20) * 100 / 30).roundToInt().coerceIn(0, 100).toString()
+            out["battery.tempState"] = when {
+                c >= 43 -> "Hot"
+                c >= 38 -> "Warm"
+                else -> "Normal"
+            }
         }
         if (ramUsed != null && ramTotal != null && ramTotal > 0) {
             out["phone.ram"] = "${gb(ramUsed)} of ${gb(ramTotal)}"
@@ -84,6 +91,7 @@ object PhoneMath {
             out["phone.storage"] = "${gb(storageUsed)} of ${gb(storageTotal)}"
             out["phone.storagePct"] = (storageUsed * 100 / storageTotal).toString()
             out["phone.storageFree"] = "${gb(storageTotal - storageUsed)} free"
+            out["phone.storageFreePct"] = (100 - storageUsed * 100 / storageTotal).toString()
         }
         return out
     }

@@ -162,6 +162,34 @@ internal object ShapedLayouts {
             {"type":"column","align":"center","children":[
              {"type":"ring","value":"{weather.temp}","min":"{weather.low}","max":"{weather.high}","sweep":240,"text":"{weather.temp}","size":96,"thickness":13,"textSize":26,"color":"$POP","trackColor":"$TILE","textColor":"$INK"},
              {"type":"text","text":"{weather.low} – {weather.high}","size":13,"color":"$SUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":150}}]}""") to null),
+        "Missed notifications" to (round(null, """
+            {"type":"column","align":"center","children":[
+             {"type":"column","align":"center","show":{"ifEmpty":"{notify.count}"},"children":[
+              {"type":"icon","name":"smile","size":52,"color":"$STRONG","tone":"strong"},
+              {"type":"text","text":"{notify.phrase}","size":13,"color":"$SUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":130}}]},
+             {"type":"column","align":"center","show":{"ifSet":"{notify.count}"},"children":[
+              {"type":"text","text":"{notify.count}","size":46,"color":"$INK","weight":"bold","align":"center","maxLines":1},
+              {"type":"text","text":"{notify.1.who}","size":13,"color":"$SUB","weight":"medium","align":"center","maxLines":1,"show":{"minHeight":130}}]}]}""") to """
+            {"type":"column","verticalAlign":"center","children":[
+             {"type":"row","verticalAlign":"center","show":{"ifEmpty":"{notify.count}"},"children":[
+              {"type":"icon","name":"smile","size":26,"color":"$STRONG","tone":"strong"},
+              {"type":"spacer","size":10},
+              {"type":"text","text":"{notify.phrase}","size":17,"color":"$INK","weight":"bold","grow":true,"maxLines":1}]},
+             {"type":"row","verticalAlign":"center","show":{"ifSet":"{notify.count}"},"children":[
+              {"type":"appicon","packageName":"{notify.1.package}","size":24},
+              {"type":"spacer","size":10},
+              {"type":"text","text":"{notify.1.line}","size":15,"color":"$INK","weight":"medium","grow":true,"maxLines":1},
+              {"type":"spacer","size":8},
+              {"type":"text","text":"{notify.count}","size":13,"color":"#FF3A1608","weight":"bold","chip":true,"tone":"pop"}]}]}"""),
+        "Phone health" to (round(null, pages(
+            ringPage("{phone.ramPct}", "{phone.ramPct}%", "Memory"),
+            ringPage("{phone.storagePct}", "{phone.storagePct}%", "Storage"),
+            iconPage("thermometer", "{battery.temp}", "{battery.tempState}"),
+        )) to pill(
+            line("memory", "{phone.ramPct}%", "memory"),
+            line("storage", "{phone.storageFree}", ""),
+            line("thermometer", "{battery.temp}", "{battery.tempState}"),
+        )),
         "Weather forecast" to (round(label("{weather.place}"), pages(
             iconPage("weather", "{weather.temp}", "{weather.condition}"),
             *events(3) { n -> iconPage("sun", "{weather.d$n.high} / {weather.d$n.low}", "{weather.d$n.day}", live = "{weather.d$n.icon}") },

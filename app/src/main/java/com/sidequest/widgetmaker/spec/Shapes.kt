@@ -175,7 +175,9 @@ object Shapes {
      */
     fun isLandscape(width: Int, height: Int, sizes: List<Pair<Int, Int>>): Boolean {
         val upright = sizes.filter { it.first > 0 && it.second > 0 }.minOfOrNull { it.first.toFloat() / it.second } ?: return false
-        return height > 0 && width.toFloat() / height > upright * 1.4f
+        // A cell taller than it is wide is never the landscape one: some launchers (Samsung's) also list narrower
+        // portrait sizes, which made an ordinary 2×2 pass for landscape and fill its whole cell.
+        return height > 0 && width > height && width.toFloat() / height > upright * 1.4f
     }
 
     /** Screens at least this wide on their shorter side (dp) are big screens: a tablet or a foldable's inner screen. */
@@ -232,14 +234,6 @@ object Shapes {
      */
     const val ONE_UI_MARGIN = 33
 
-    // The arch isn't here: it fills its cell's height, since its round top takes room from the content.
-    /** Shapes kept to One UI's height (the default rounded panel among them), so they line up with Samsung's widgets. */
-    private val SQUARE_SHAPES = setOf(
-        WidgetShape.rounded, WidgetShape.squircle, WidgetShape.ticket, WidgetShape.leaf, WidgetShape.leafReverse,
-        // Puffy stretches with its box, so it takes the same box as the rounded panel beside it.
-        WidgetShape.puffy,
-    )
-
     /**
      * A [WidgetShape.leaf]'s corner radii as parts of its shorter side, clockwise from the top left
      * (top left, top right, bottom right, bottom left), measured off One UI's weather card (the small ones a touch rounder, so the home screen's
@@ -293,9 +287,10 @@ object Shapes {
         if (maxH != null && height <= ONE_ROW_MAX) shape = WidgetShape.pill
         // A wide 4×2 keeps to the boxier shapes: anything else draws as the rounded rectangle at this size.
         if (isWide(width, height) && shape !in BOXY_SHAPES) shape = WidgetShape.rounded
-        // A widget of two rows or more is as tall as One UI's own beside it: the height it's given less One UI's
-        // margin above and below, centered (never so short that it would pass for one row). Its width is its cell's.
-        if (look.squareCells && !fillHeight && shape in SQUARE_SHAPES && height > ONE_ROW_MAX) {
+        // A widget of two rows or more is as tall as One UI's own beside it, whatever its shape (round shapes below,
+        // pills their own height): the height it's given less One UI's margin above and below, centered (never so
+        // short that it would pass for one row). Its width is its cell's.
+        if (look.squareCells && !fillHeight && shape != WidgetShape.pill && shape !in ROUND_SHAPES && height > ONE_ROW_MAX) {
             h = max(min(h, ONE_ROW_MAX + 1), h - 2 * ONE_UI_MARGIN)
         }
         // A pill is a slim oval, centered in its cell like One UI's: about a third as tall as it is wide,

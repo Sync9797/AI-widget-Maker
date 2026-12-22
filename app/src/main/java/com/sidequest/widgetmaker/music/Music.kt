@@ -108,6 +108,8 @@ object Music {
         val artChanged = updateArt(context, now, meta)
         if (now == current(context)) {
             if (artChanged) redrawSoon(context)
+            // After the app was closed and opened again, the saved song can already match: still keep watching it.
+            if (now?.playing == true && ticker?.isActive != true) tick(context, true)
             return
         }
         if (now == null) p.edit().clear().apply() else p.edit()
@@ -201,17 +203,28 @@ object Music {
 
     private var ticker: Job? = null
 
+    /** Reads what's playing again and saves it (redrawing if it changed). */
+    fun recheck(context: Context) {
+        runCatching { save(context, controller(context)) }
+    }
+
     /**
-     * While music plays, moves music progress bars along every 20 seconds
-     * (only widgets that show one; a timer element counts by itself).
+     * While music plays: checks every few seconds that it still is, so a pause the player didn't announce (or that
+     * was missed while Android had the app asleep) shows within seconds, and moves music progress bars along every
+     * 20 seconds (only widgets that show one; a timer element counts by itself).
      */
     private fun tick(context: Context, playing: Boolean) {
         ticker?.cancel()
         if (!playing) return
         val app = context.applicationContext
         ticker = scope.launch {
+            var n = 0
             while (true) {
-                delay(20_000)
+                delay(CHECK_MS)
+                n++
+                // Stops this loop (through save) once it isn't playing any more.
+                recheck(app)
+                if (n % (20_000 / CHECK_MS).toInt() != 0) continue
                 val store = com.sidequest.widgetmaker.data.DesignStore(app)
                 val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
                 manager.getGlanceIds(AiWidget::class.java).forEach { id ->
@@ -221,6 +234,9 @@ object Music {
             }
         }
     }
+
+    /** How often a playing song is checked on. */
+    private const val CHECK_MS = 5_000L
 
     private fun label(context: Context, pkg: String): String = runCatching {
         val pm = context.packageManager
@@ -237,6 +253,7 @@ object Music {
                 "next" -> t.skipToNext()
                 "prev" -> t.skipToPrevious()
             }
+            recheckSoon(context)
             return
         }
         val code = when (command) {
@@ -248,5 +265,17 @@ object Music {
         val time = SystemClock.uptimeMillis()
         audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_DOWN, code, 0))
         audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_UP, code, 0))
+        recheckSoon(context)
+    }
+
+    /** After a button press, looks again shortly after (players take a moment), in case the player doesn't say. */
+    private fun recheckSoon(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            delay(400)
+            recheck(app)
+            delay(1_500)
+            recheck(app)
+        }
     }
 }

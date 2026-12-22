@@ -37,11 +37,24 @@ class MusicListener : NotificationListenerService() {
         com.sidequest.widgetmaker.notify.Alerts.sync(this)
     }
 
-    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) =
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) {
+        // A player redraws its notification when it pauses or plays: a second way to notice, if its session's own
+        // callback didn't come.
+        if (isMedia(sbn)) follow()
         com.sidequest.widgetmaker.notify.Alerts.sync(this)
+    }
 
-    override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) =
+    override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) {
+        if (isMedia(sbn)) follow()
         com.sidequest.widgetmaker.notify.Alerts.sync(this)
+    }
+
+    private fun isMedia(sbn: android.service.notification.StatusBarNotification?): Boolean {
+        val n = sbn?.notification ?: return false
+        return n.category == android.app.Notification.CATEGORY_TRANSPORT ||
+            n.extras?.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION) == true ||
+            sbn.packageName == Music.current(this)?.packageName
+    }
 
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) =
         com.sidequest.widgetmaker.notify.Alerts.sync(this)
@@ -50,6 +63,8 @@ class MusicListener : NotificationListenerService() {
         runCatching { sessions?.removeOnActiveSessionsChangedListener(onSessions) }
         watched?.unregisterCallback(onChange)
         watched = null
+        // Some phones (Samsung's battery care) unbind it in the background: ask Android to connect it again.
+        runCatching { requestRebind(Music.listener(this)) }
     }
 
     /** Watches the session that matters now and saves what it's playing. */

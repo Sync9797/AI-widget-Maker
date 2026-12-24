@@ -60,6 +60,8 @@ object DesignParser {
     }
 
     private fun sanitize(design: WidgetDesign) = design.copy(
+        // Only drawings the app has: an unknown name would draw nothing, so it's dropped (the root still draws).
+        drawn = design.drawn?.takeIf { it in com.sidequest.widgetmaker.widget.DrawnArt.NAMES },
         name = design.name.take(40).ifBlank { "My widget" },
         fill = sanitize(design.fill),
         background = Colors.orDefault(design.background, "#E61E1E2E"),

@@ -109,8 +109,16 @@ class DrawnArtTest {
     @Test
     fun everyDrawnStarterNamesADrawingThatExists() {
         val drawn = com.sidequest.widgetmaker.spec.Starters.all.mapNotNull { it.design.drawn }
-        assertTrue(drawn.containsAll(listOf("heartRate", "sleep", "stress", "activity", "date", "briefing")))
+        assertTrue(drawn.containsAll(listOf("heartRate", "sleep", "stress", "activity", "date", "briefing", "forecast", "weatherGauge")))
         assertTrue(drawn.all { it in com.sidequest.widgetmaker.widget.DrawnArt.NAMES })
+    }
+
+    @Test
+    fun claudeIsToldEveryDrawingAndUnknownOnesAreDropped() {
+        com.sidequest.widgetmaker.widget.DrawnArt.NAMES.forEach { assertTrue(it, com.sidequest.widgetmaker.ai.Prompts.SYSTEM.contains("\"$it\"")) }
+        val made = com.sidequest.widgetmaker.spec.DesignParser.parse("""{"name":"X","drawn":"nope","root":{"type":"text","text":"hi"}}""")
+        assertEquals(null, made.drawn)
+        assertEquals("date", com.sidequest.widgetmaker.spec.DesignParser.parse("""{"name":"X","drawn":"date","root":{"type":"text","text":"hi"}}""").drawn)
     }
 
     @Test

@@ -31,6 +31,7 @@ import java.io.File
 object Music {
     private const val PREFS = "music"
     private const val ART = "music_art.png"
+    private const val LAST_ART = "music_last_art.png"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var pending: Job? = null
 
@@ -66,12 +67,43 @@ object Music {
     }
 
     fun values(context: Context): Map<String, String> =
-        MusicMath.values(current(context), hasAccess(context), SystemClock.elapsedRealtime())
+        MusicMath.values(current(context), hasAccess(context), SystemClock.elapsedRealtime(), lastPlayed(context))
 
-    /** The album art, if what's playing has one. */
+    /** The song that played last, kept after its app closed (when nothing plays now). */
+    fun lastPlayed(context: Context): NowPlaying? {
+        val p = context.getSharedPreferences(LAST, Context.MODE_PRIVATE)
+        val pkg = p.getString("package", null) ?: return null
+        return NowPlaying(
+            title = p.getString("title", "").orEmpty(),
+            artist = p.getString("artist", "").orEmpty(),
+            album = p.getString("album", "").orEmpty(),
+            packageName = pkg,
+            appName = p.getString("app", "").orEmpty(),
+            playing = false,
+        )
+    }
+
+    /** Keeps what was playing (and its cover) as the last song, as its app's session goes away. */
+    private fun remember(context: Context) {
+        val now = current(context)?.takeIf { it.title.isNotBlank() } ?: return
+        context.getSharedPreferences(LAST, Context.MODE_PRIVATE).edit().clear()
+            .putString("title", now.title).putString("artist", now.artist).putString("album", now.album)
+            .putString("package", now.packageName).putString("app", now.appName).apply()
+        val art = File(context.filesDir, ART)
+        val last = File(context.filesDir, LAST_ART)
+        if (art.exists()) runCatching { art.copyTo(last, overwrite = true) } else last.delete()
+    }
+
+    private const val LAST = "music_last"
+
+    /** The album art, if what's playing has one; else the last song's, when nothing plays. */
     fun art(context: Context): Bitmap? {
-        val file = File(context.filesDir, ART)
-        if (current(context) == null || !file.exists()) return null
+        val file = when {
+            current(context) != null -> File(context.filesDir, ART)
+            lastPlayed(context) != null -> File(context.filesDir, LAST_ART)
+            else -> return null
+        }
+        if (!file.exists()) return null
         return runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull()
     }
 
@@ -121,6 +153,8 @@ object Music {
                 durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0,
             )
         }
+        // The session went away: keep its song (and cover, before it's deleted below) as the last played.
+        if (now == null) remember(context)
         // Album art can arrive after the track's name (Spotify sends it a moment later), so it's checked on
         // every update, not only when the track changes.
         val artChanged = updateArt(context, now, meta)
@@ -267,6 +301,7 @@ object Music {
     /** Play/pause, next or previous: on the session directly, or as a media key if there's no access. */
     fun control(context: Context, command: String) {
         val c = controller(context)
+        if (command == "resume" || (c == null && command == "toggle" && lastPlayed(context) != null)) { resume(context, c); return }
         if (c != null) {
             val t = c.transportControls
             when (command) {
@@ -287,6 +322,30 @@ object Music {
         audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_DOWN, code, 0))
         audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_UP, code, 0))
         recheckSoon(context)
+    }
+
+    /**
+     * Plays the last song again. A session that's still there is told to play; else a play key goes to Android,
+     * which hands it to the app that played last (music apps restart from it). If nothing plays a moment later,
+     * that app is opened instead.
+     */
+    private fun resume(context: Context, c: MediaController?) {
+        val last = lastPlayed(context)
+        val session = c?.takeIf { last == null || it.packageName == last.packageName }
+        if (session != null) session.transportControls.play() else {
+            val audio = context.getSystemService(AudioManager::class.java)
+            val time = SystemClock.uptimeMillis()
+            audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
+            audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
+        }
+        recheckSoon(context)
+        val app = context.applicationContext
+        scope.launch {
+            delay(2_500)
+            if (current(app)?.playing == true) return@launch
+            val pkg = last?.packageName ?: return@launch
+            app.packageManager.getLaunchIntentForPackage(pkg)?.let { runCatching { app.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        }
     }
 
     /** After a button press, looks again shortly after (players take a moment), in case the player doesn't say. */

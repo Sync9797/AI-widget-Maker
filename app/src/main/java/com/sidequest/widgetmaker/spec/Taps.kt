@@ -192,7 +192,7 @@ object Taps {
             return if (parts.size == 2 && parts[0] in setOf("complete", "claim", "hatch") && parts[1].isNotBlank()) TapAction.GameAction(parts[0], parts[1]) else null
         }
         if (value.startsWith("music:")) {
-            return value.removePrefix("music:").takeIf { it in setOf("toggle", "next", "prev") }?.let { TapAction.Media(it) }
+            return value.removePrefix("music:").takeIf { it in setOf("toggle", "next", "prev", "resume") }?.let { TapAction.Media(it) }
         }
         if (value.startsWith("notify:")) {
             return value.removePrefix("notify:").takeIf { Regex("[a-z0-9]{1,13}").matches(it) }?.let { TapAction.Notification(it) }

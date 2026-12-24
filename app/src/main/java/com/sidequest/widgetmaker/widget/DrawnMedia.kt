@@ -17,7 +17,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Drawn "Now playing", "Music mini" and "Missed notifications" (see [DrawnArt]). The players are the cover (or a soft
+ * Drawn "Now playing", "Music mini" and "Missed notifications" (see [DrawnArt]). The players are the cover as a record
+ * sleeve with its vinyl peeking out (or a soft
  * square with a note), the title bold over the artist, a thin progress line, and previous / play-pause / next with
  * the middle one a filled disc of the accent; each control is its own tap area and acts at once. Notifications are
  * rows of the app's icon beside who and what, each opening its message; with none, a big smile.
@@ -57,8 +58,31 @@ internal object DrawnMedia {
     // ---- Music ----
 
     /** The cover in [box], or a soft square of the accent with a note when there's none. */
-    private fun cover(c: Canvas, s: Spec, box: RectF) {
-        val radius = min(16f, box.width() * 0.22f)
+    /** Covers are a record sleeve with the vinyl sliding out of it: out while playing, tucked in when stored. */
+    private const val vinyl = true
+
+    private fun cover(c: Canvas, s: Spec, box0: RectF) {
+        var box = box0
+        val sleeve = vinyl && s.art() != null
+        if (sleeve) {
+            // The record peeks out of the sleeve to the right: further while playing, tucked in when stored.
+            val out = if (s.v("music.playing") != null) 0.42f else 0.16f
+            val side = min(box0.height(), box0.width() / (1 + out))
+            box = RectF(box0.left, box0.centerY() - side / 2, box0.left + side, box0.centerY() + side / 2)
+            val r = side * 0.47f
+            val cx = box.centerX() + side * out
+            val cy = box.centerY()
+            c.drawCircle(cx, cy, r, fill(0xFF141417.toInt()))
+            val groove = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 0.8f; color = 0x22FFFFFF }
+            var g = r * 0.92f
+            while (g > r * 0.42f) { c.drawCircle(cx, cy, g, groove); g -= r * 0.07f }
+            // A shine across the grooves.
+            c.drawArc(RectF(cx - r * 0.85f, cy - r * 0.85f, cx + r * 0.85f, cy + r * 0.85f), -60f, 35f, false,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = r * 0.25f; color = 0x14FFFFFF })
+            c.drawCircle(cx, cy, r * 0.34f, fill(s.accent))
+            c.drawCircle(cx, cy, r * 0.05f, fill(0xFF141417.toInt()))
+        }
+        val radius = if (sleeve) min(6f, box.width() * 0.06f) else min(16f, box.width() * 0.22f)
         val art = s.art()
         if (art != null) { rounded(c, art, box, radius); return }
         c.drawRoundRect(box, radius, radius, fill(DrawnArt.withAlpha(s.accent, 0x2E)))
@@ -117,7 +141,102 @@ internal object DrawnMedia {
         return y
     }
 
+    /** A filled pill of the accent with play and "Resume", playing the last song again. */
+    private fun resumePill(c: Canvas, s: Spec, pen: Pen, box: RectF) {
+        c.drawRoundRect(box, box.height() / 2, box.height() / 2, fill(s.accent))
+        val ink = on(s.accent)
+        val label = "Resume"
+        val iconSize = 18f
+        val tw = pen.width(label, 15f, Weight.Bold)
+        val showText = box.width() >= tw + iconSize + 40
+        val x0 = if (showText) box.centerX() - (iconSize + 8 + tw) / 2 else box.centerX() - iconSize / 2
+        tinted(c, s.icon("play"), ink, x0 + iconSize / 2, box.centerY(), iconSize)
+        if (showText) pen.text(c, label, x0 + iconSize + 8, box.centerY() + pen.capHalf(15f, true), 15f, ink, Weight.Bold)
+        val grow = max(0f, (44 - box.height()) / 2)
+        s.tap(RectF(box.left, box.top - grow, box.right, box.bottom + grow), "music:resume")
+    }
+
+    /**
+     * When the music app has closed: the last song's cover and name under "Last played", and a Resume pill. The cover
+     * and titles open that app.
+     */
+    private fun lastPlayed(c: Canvas, s: Spec, pen: Pen) {
+        val w = s.wDp.toFloat()
+        val h = s.hDp.toFloat()
+        val p = if (w < 150 || h < 130) 16f else 20f
+        val open = s.v("music.last.package")?.let { "app:$it" }
+        val label = "Last played"
+        if (h < 130) {
+            // One strip: the cover, "Last played" over the title, a play disc at the end.
+            val art = min(h - 2 * p, 48f)
+            val showArt = w >= 230
+            if (showArt) cover(c, s, RectF(p, h / 2 - art / 2, p + art, h / 2 + art / 2))
+            val disc = 44f
+            val dx = w - p - disc / 2
+            c.drawCircle(dx, h / 2, disc / 2, fill(s.accent))
+            tinted(c, s.icon("play"), on(s.accent), dx, h / 2, disc * 0.45f)
+            s.tap(RectF(dx - disc / 2, h / 2 - disc / 2, dx + disc / 2, h / 2 + disc / 2), "music:resume")
+            val tx = if (showArt) p + art + 12 else p
+            val tw = dx - disc / 2 - 10 - tx
+            val th = pen.lineHeight(13f) + 2 + pen.lineHeight(15f)
+            val top = h / 2 - th / 2
+            pen.text(c, pen.fit(label, tw, 13f, Weight.Bold), tx, top + pen.lineHeight(13f) - pen.descent(13f), 13f, s.accent, Weight.Bold)
+            pen.text(c, pen.fit(s.v("music.title") ?: "", tw, 15f, Weight.Bold), tx, top + th - pen.descent(15f), 15f, s.ink, Weight.Bold)
+            open?.let { s.tap(RectF(p - 4, 4f, dx - disc / 2 - 6, h - 4), it) }
+            return
+        }
+        val wide = w >= 300
+        val pillH = if (w >= 300 && h >= 280) 44f else 40f
+        val title = s.v("music.title") ?: ""
+        val artist = s.v("music.artist") ?: s.v("music.app")
+        if (!wide) {
+            // Narrow: the cover on top (big when tall), then the title, "Last played", the artist, and the pill at the bottom.
+            val pillTop = h - p - pillH
+            val textH = pen.lineHeight(17f) + 4 + pen.lineHeight(13f)
+            val tall = h >= 280
+            val art = if (tall) min(w - 2 * p, pillTop - 12 - textH - 8 - pen.lineHeight(15f) - 12 - p) else min(48f, pillTop - 12 - textH - 10 - p)
+            var y = p
+            if (art >= 32) {
+                val left = if (tall) (w - art) / 2 else p
+                sleeveCover(c, s, RectF(left, p, left + art, p + art))
+                y = p + art + 10
+            }
+            y += pen.lineHeight(17f); pen.text(c, pen.fit(title, w - 2 * p, 17f, Weight.Bold), p, y - pen.descent(17f), 17f, s.ink, Weight.Bold)
+            val state = if (!tall && artist != null && pen.width("$label · $artist", 13f, Weight.Bold) <= w - 2 * p) "$label · $artist" else label
+            y += 4 + pen.lineHeight(13f); pen.text(c, pen.fit(state, w - 2 * p, 13f, Weight.Bold), p, y - pen.descent(13f), 13f, s.accent, Weight.Bold)
+            if (tall) artist?.let { y += 4 + pen.lineHeight(15f); pen.text(c, pen.fit(it, w - 2 * p, 15f, Weight.Regular), p, y - pen.descent(15f), 15f, s.sub, Weight.Regular) }
+            open?.let { s.tap(RectF(p - 4, p - 4, w - p + 4, min(y + 4, pillTop - 6)), it) }
+            resumePill(c, s, pen, RectF(p, pillTop, w - p, pillTop + pillH))
+            return
+        }
+        val art = min(h - 2 * p, w * 0.4f)
+        val tx = p + art + 14
+        val tw = w - p - tx
+        val titleSize = if (h >= 200) 20f else 17f
+        val lines = if (h >= 200) 2 else 1
+        val shown = DrawnCalendar.wrap(pen, title, tw, titleSize, lines)
+        val textH = pen.capHeight(13f, true) + 6 + shown.size * pen.lineHeight(titleSize) + (if (artist != null) 2 + pen.lineHeight(15f) else 0f) + 12 + pillH
+        // The cover and the words beside it, centered in the height together.
+        val top = max(p, (h - max(art, textH)) / 2)
+        sleeveCover(c, s, RectF(p, top, p + art, top + art))
+        var y = top + pen.capHeight(13f, true)
+        pen.text(c, pen.fit(label, tw, 13f, Weight.Bold), tx, y, 13f, s.accent, Weight.Bold)
+        y += 6
+        shown.forEach { line -> y += pen.lineHeight(titleSize); pen.text(c, line, tx, y - pen.descent(titleSize), titleSize, s.ink, Weight.Bold) }
+        artist?.let { y += 2 + pen.lineHeight(15f); pen.text(c, pen.fit(it, tw, 15f, Weight.Regular), tx, y - pen.descent(15f), 15f, s.sub, Weight.Regular) }
+        open?.let { s.tap(RectF(p - 4, top - 4, w - p + 4, y + 4), it) }
+        val pillTop = max(top + art - pillH, y + 12)
+        resumePill(c, s, pen, RectF(tx, pillTop, min(w - p, tx + 170), pillTop + pillH))
+    }
+
+    /** The last song's cover, softened a little: it's not playing. */
+    private fun sleeveCover(c: Canvas, s: Spec, box: RectF) {
+        cover(c, s, box)
+        if (!vinyl || s.art() == null) c.drawRoundRect(box, min(16f, box.width() * 0.22f), min(16f, box.width() * 0.22f), fill(DrawnArt.withAlpha(0xFFFFFFFF.toInt(), 0x33)))
+    }
+
     fun nowPlaying(c: Canvas, s: Spec, pen: Pen, mini: Boolean = false) {
+        if (s.v("music.last") != null) { lastPlayed(c, s, pen); return }
         val w = s.wDp.toFloat()
         val h = s.hDp.toFloat()
         val p = if (w < 150 || h < 130) 16f else 20f

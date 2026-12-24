@@ -224,18 +224,14 @@ class ChooseDesignActivity : ComponentActivity() {
 
                             SheetLabel("Style")
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                FilterChip(own == null, {
-                                    own = null
-                                    store.setThemeFor(appWidgetId, null)
-                                    apply()
-                                }, { Text("App default (${store.theme.label})") })
                                 // Ambient (album art) only for widgets that show music.
                                 val music = picked?.design?.let(WidgetTheme::playsMusic) == true
                                 val ambient = own == WidgetTheme.ambient
                                 val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
                                 (if (music) WidgetTheme.forMusic else WidgetTheme.everywhere).forEach { t ->
                                     HoldChip(
-                                        selected = own == t,
+                                        // A widget with no style of its own shows the app's style as chosen.
+                                        selected = (own ?: store.theme) == t,
                                         label = if (ambient && t == rest) "${t.label} (paused)" else t.label,
                                         marked = ambient && t == rest,
                                         onClick = {

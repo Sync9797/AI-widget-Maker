@@ -68,13 +68,20 @@ enum class WidgetTheme(val label: String) {
          * The styles for every widget (Ambient is for music widgets only). Material 3 is retired: Expressive, Google's
          * newer design language built on the same Material You colors, takes its place.
          */
-        val everywhere: List<WidgetTheme> get() = entries.filter { it != ambient && it != material }
+        val everywhere: List<WidgetTheme> get() = entries.filter { it != ambient && it !in RETIRED }
+
+        /** Styles no longer offered: a widget saved with one is drawn in [current]'s place for it. */
+        val RETIRED = setOf(material, glass, tonal)
 
         /** The styles a music widget can have: every one, and Ambient. */
         val forMusic: List<WidgetTheme> get() = everywhere + ambient
 
-        /** A saved style as it's drawn now: Material 3, retired, is Expressive. */
-        fun current(theme: WidgetTheme) = if (theme == material) expressive else theme
+        /** A saved style as it's drawn now: Material 3 and Tonal, retired, are Expressive; Glass is Liquid glass. */
+        fun current(theme: WidgetTheme) = when (theme) {
+            material, tonal -> expressive
+            glass -> liquid
+            else -> theme
+        }
 
         /**
          * Whether a theme takes on the weather's color for weather widgets (Settings → Weather moods). Not the

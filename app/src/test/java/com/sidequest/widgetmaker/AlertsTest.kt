@@ -107,12 +107,17 @@ class DrawnArtTest {
     }
 
     @Test
-    fun theDrawnHeartRateKeepsItsOwnLayoutAsTheFallback() {
-        val s = com.sidequest.widgetmaker.spec.Starters.all.first { it.title == "Heart rate (drawn)" }
-        assertEquals("heartRate", s.design.drawn)
-        assertEquals(
-            com.sidequest.widgetmaker.spec.DesignParser.encode(com.sidequest.widgetmaker.spec.Starters.all.first { it.title == "Heart rate" }.design.root.let { s.design.copy(root = it, name = s.design.name) }),
-            com.sidequest.widgetmaker.spec.DesignParser.encode(s.design),
-        )
+    fun everyDrawnStarterNamesADrawingThatExists() {
+        val drawn = com.sidequest.widgetmaker.spec.Starters.all.mapNotNull { it.design.drawn }
+        assertTrue(drawn.containsAll(listOf("heartRate", "sleep", "stress", "activity")))
+        assertTrue(drawn.all { it in com.sidequest.widgetmaker.widget.DrawnArt.NAMES })
+    }
+
+    @Test
+    fun retiredStylesAreNotOfferedAndDrawAsTheirSuccessors() {
+        val T = com.sidequest.widgetmaker.spec.WidgetTheme.Companion
+        assertTrue(T.everywhere.none { it in setOf(com.sidequest.widgetmaker.spec.WidgetTheme.glass, com.sidequest.widgetmaker.spec.WidgetTheme.tonal, com.sidequest.widgetmaker.spec.WidgetTheme.material) })
+        assertEquals(com.sidequest.widgetmaker.spec.WidgetTheme.liquid, T.current(com.sidequest.widgetmaker.spec.WidgetTheme.glass))
+        assertEquals(com.sidequest.widgetmaker.spec.WidgetTheme.expressive, T.current(com.sidequest.widgetmaker.spec.WidgetTheme.tonal))
     }
 }

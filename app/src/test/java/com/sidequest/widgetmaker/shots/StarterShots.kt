@@ -250,7 +250,7 @@ class StarterShots {
             "devices.3.name" to "Galaxy Buds3", "devices.3.level" to "15", "devices.3.pct" to "15%", "devices.3.icon" to "headphones",
             "devices.4.name" to "Galaxy Watch", "devices.4.level" to "100", "devices.4.pct" to "100%", "devices.4.icon" to "watch",
             "weather.hours.temps" to "72,73,74,74,73,71,69,67,65,63,62,61,60",
-            "noop.stress" to "1.4", "noop.stress.label" to "Calm", "noop.stress.pct" to "47", "health.sleep.score" to "86",
+            "noop.stress" to "1.4", "noop.stress.series" to "60,72,80,95,140,180,150,120,110,90,85,100,130,160,120,95,80,70", "noop.stress.start" to "6:00 AM", "noop.stress.end" to "2:30 PM", "noop.stress.peak" to "1.8", "noop.stress.avg" to "1.1", "noop.stress.label" to "Calm", "noop.stress.pct" to "47", "health.sleep.score" to "86",
             "weather.d0.day" to "Today", "weather.d0.high" to "74°", "weather.d0.low" to "55°", "weather.d0.icon" to "sun", "weather.d0.rain" to "10%",
             "weather.d1.rain" to "2%", "weather.d2.rain" to "92%", "weather.d3.rain" to "18%",
             "weather.d4.day" to "Sun", "weather.d4.high" to "64°", "weather.d4.low" to "48°", "weather.d4.icon" to "rain", "weather.d4.rain" to "56%",

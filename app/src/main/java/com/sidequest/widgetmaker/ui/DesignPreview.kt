@@ -195,7 +195,7 @@ fun DesignPreview(
                     }
                     // A drawn design: one picture, as on the home screen.
                     val drawn = remember(design, panel, art, tokens, dark) {
-                        com.sidequest.widgetmaker.widget.DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.feeds, dark)
+                        com.sidequest.widgetmaker.widget.DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.feeds, dark)?.bitmap
                     }
                     if (drawn != null) {
                         Image(remember(drawn) { drawn.asImageBitmap() }, contentDescription = design.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)

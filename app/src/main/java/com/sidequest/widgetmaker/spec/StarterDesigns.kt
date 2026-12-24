@@ -676,7 +676,7 @@ internal object StarterDesigns {
               {"type":"text","text":"{calendar.1}","size":20,"color":"$INK","weight":"bold","maxLines":2},
               {"type":"spacer","size":4},
               {"type":"text","text":"{calendar.1.when}","size":15,"color":"$STRONG","weight":"medium","maxLines":1,"tone":"strong"}]},
-             {"type":"column","grow":true,"scroll":true,"show":{"minHeight":200},"children":[${(2..8).joinToString(",", transform = ::eventRow)}]}]}"""),
+             {"type":"column","grow":true,"scroll":true,"show":{"minHeight":200},"children":[${(2..8).joinToString(",", transform = ::eventRow)}]}]}""", ""","drawn":"upcoming""""),
         ),
         Triple(
             "Today's date", "The date, and what's coming up when tall.",
@@ -717,7 +717,7 @@ internal object StarterDesigns {
               {"type":"column","grow":true,"children":[
                ${dateLabel("calendar", "MMMM d", ADD_EVENT)},
                {"type":"text","text":"Nothing coming up","size":15,"color":"$SUB","show":{"ifEmpty":"{calendar.1}"}},
-               ${eventRows(1, 5, 130, 36)}]}]}]}"""),
+               ${eventRows(1, 5, 130, 36)}]}]}]}""", ""","drawn":"monthAgenda""""),
         ),
         Triple(
             "Month", "This month, with event days marked.",
@@ -730,7 +730,7 @@ internal object StarterDesigns {
               {"type":"clock","format":"d","size":34,"color":"$STRONG","weight":"bold","tone":"strong"},
               {"type":"spacer","size":12},
               {"type":"clock","format":"MMMM","size":20,"color":"$INK","weight":"bold","grow":true},
-              {"type":"clock","format":"EEEE","size":15,"color":"$SUB","show":{"minWidth":250}}]}]}"""),
+              {"type":"clock","format":"EEEE","size":15,"color":"$SUB","show":{"minWidth":250}}]}]}""", ""","drawn":"month""""),
         ),
 
         // Health & fitness

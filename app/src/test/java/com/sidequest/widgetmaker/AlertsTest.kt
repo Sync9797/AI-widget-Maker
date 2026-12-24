@@ -109,7 +109,7 @@ class DrawnArtTest {
     @Test
     fun everyDrawnStarterNamesADrawingThatExists() {
         val drawn = com.sidequest.widgetmaker.spec.Starters.all.mapNotNull { it.design.drawn }
-        assertTrue(drawn.containsAll(listOf("heartRate", "sleep", "stress", "activity", "date", "briefing", "forecast", "weatherGauge")))
+        assertTrue(drawn.containsAll(listOf("heartRate", "sleep", "stress", "activity", "date", "briefing", "forecast", "weatherGauge", "upcoming", "monthAgenda", "month")))
         assertTrue(drawn.all { it in com.sidequest.widgetmaker.widget.DrawnArt.NAMES })
     }
 

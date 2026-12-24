@@ -18,7 +18,7 @@ import kotlin.math.min
  */
 internal object DrawnDay {
     /** One row: a bold title and a softer line under it. */
-    private data class Row(val title: String, val sub: String?)
+    private data class Row(val title: String, val sub: String?, val tap: String? = null)
 
     private fun pad(s: Spec) = if (s.wDp < 150 || s.hDp < 130) 16f else 20f
 
@@ -29,7 +29,7 @@ internal object DrawnDay {
 
     /** The next events, as rows: today's (or tomorrow's) title and when. */
     private fun events(s: Spec, count: Int): List<Row> = (1..count).mapNotNull { n ->
-        s.v("calendar.$n")?.let { Row(it, s.v("calendar.$n.when")) }
+        s.v("calendar.$n")?.let { Row(it, s.v("calendar.$n.when"), "{calendar.$n.link}") }
     }.ifEmpty { listOfNotNull(s.v("calendar.tomorrow")?.let { Row(it, s.v("calendar.tomorrow.when")?.let { w -> "Tomorrow $w" }) }) }
 
     fun date(c: Canvas, s: Spec, pen: Pen) = draw(c, s, pen, events(s, 4).ifEmpty { listOf(Row("Nothing coming up", null)) })
@@ -40,13 +40,13 @@ internal object DrawnDay {
             addAll(events(s, 1).ifEmpty { listOf(Row("Nothing planned", null)) })
             s.v("traffic.commute")?.let { t ->
                 val to = s.v("traffic.to")
-                add(Row(if (to != null) "$t to $to" else "$t drive", s.v("traffic.delay")?.let { d -> if (d.startsWith("+")) "$d in traffic" else d } ?: "Clear roads"))
+                add(Row(if (to != null) "$t to $to" else "$t drive", s.v("traffic.delay")?.let { d -> if (d.startsWith("+")) "$d in traffic" else d } ?: "Clear roads", "commute"))
             }
             // Health in short words, so it fits a narrow column: "4,492 to go" over "Steps · Charge 78".
             val left = s.v("health.stepsLeft")
             val charge = s.v("health.charge")?.let { "Charge $it" }
             when {
-                left != null -> add(Row("$left to go", listOfNotNull("Steps", charge).joinToString(" · ")))
+                left != null -> add(Row("$left to go", listOfNotNull("Steps", charge).joinToString(" · "), "health"))
                 s.v("health.steps") != null -> add(Row("${s.v("health.steps")} steps", charge))
                 charge != null -> add(Row(charge, s.v("health.charge.label")))
             }
@@ -132,6 +132,8 @@ internal object DrawnDay {
                 y += 1.5f + gap
             }
             block(c, s, pen, r, left, y, right)
+            // Each row opens what it shows (its event, the drive, health).
+            s.tap(android.graphics.RectF(left - 4, y - 4, right + 4, y + rowHeight(pen, r) + 4), r.tap)
             y += rowHeight(pen, r)
         }
     }

@@ -31,6 +31,11 @@ data class WidgetDesign(
     val fill: Fill? = null,
     /** A picture behind everything, filling the panel and cut to its shape: "map" (the traffic map). */
     val backdrop: String? = null,
+    /**
+     * Drawn whole as one picture (see [com.sidequest.widgetmaker.widget.DrawnArt]), like "heartRate", on card
+     * shapes; [root] is still the layout everywhere else (pills, round shapes) and the fallback.
+     */
+    val drawn: String? = null,
     val root: Node,
 )
 

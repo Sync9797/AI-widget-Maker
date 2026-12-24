@@ -95,3 +95,24 @@ class AlertsTest {
         assertEquals("60", at(300)["phone.storageFreePct"])
     }
 }
+
+class DrawnArtTest {
+    @Test
+    fun aLongDayIsAveragedDownToACalmLine() {
+        val day = (0 until 96).map { 60 + it % 7 }
+        val calm = com.sidequest.widgetmaker.widget.DrawnArt.smooth(day, 48)
+        assertEquals(48, calm.size)
+        assertTrue(calm.all { it in 60f..66f })
+        assertEquals(listOf(70f, 72f), com.sidequest.widgetmaker.widget.DrawnArt.smooth(listOf(70, 72), 48))
+    }
+
+    @Test
+    fun theDrawnHeartRateKeepsItsOwnLayoutAsTheFallback() {
+        val s = com.sidequest.widgetmaker.spec.Starters.all.first { it.title == "Heart rate (drawn)" }
+        assertEquals("heartRate", s.design.drawn)
+        assertEquals(
+            com.sidequest.widgetmaker.spec.DesignParser.encode(com.sidequest.widgetmaker.spec.Starters.all.first { it.title == "Heart rate" }.design.root.let { s.design.copy(root = it, name = s.design.name) }),
+            com.sidequest.widgetmaker.spec.DesignParser.encode(s.design),
+        )
+    }
+}

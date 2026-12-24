@@ -193,6 +193,14 @@ fun DesignPreview(
                     art.edge?.let { edge ->
                         Image(remember(edge) { edge.asImageBitmap() }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
+                    // A drawn design: one picture, as on the home screen.
+                    val drawn = remember(design, panel, art, tokens, dark) {
+                        com.sidequest.widgetmaker.widget.DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.feeds, dark)
+                    }
+                    if (drawn != null) {
+                        Image(remember(drawn) { drawn.asImageBitmap() }, contentDescription = design.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                        return@Box
+                    }
                     // A scrolling list runs down to a curved bottom edge, cut off along it, as on the home screen.
                     // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
                     val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, family = com.sidequest.widgetmaker.spec.Shapes.family(panel.shape))

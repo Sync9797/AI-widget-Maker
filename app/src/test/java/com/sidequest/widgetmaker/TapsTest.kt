@@ -92,6 +92,7 @@ class TapsTest {
             "Side Quest party" to TapKind.game,
             "Battery" to TapKind.battery,
             "Phone health" to TapKind.battery,
+            "Heart rate (drawn)" to TapKind.health,
             // Missed notifications opens the newest one, not an app kind.
         )
         Starters.all.forEach { s -> assertEquals(s.title, expected[s.title], Taps.mainKind(s.design)) }

@@ -499,7 +499,22 @@ internal fun DesignWidget(
             val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
             val drawn = DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.feeds, night)
             if (drawn != null) {
-                Image(provider = ImageProvider(drawn), contentDescription = design.name, modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                Image(provider = ImageProvider(drawn.bitmap), contentDescription = design.name, modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                // The parts that open something of their own (an event, a new event) as clear tap areas over it.
+                if (paint.partTaps) drawn.taps.forEach { t ->
+                    val action = Taps.resolve(t.tap, tokens) ?: return@forEach
+                    Box(GlanceModifier.fillMaxSize().padding(start = t.area.left.dp, top = t.area.top.dp)) {
+                        Box(
+                            GlanceModifier.size(t.area.width().dp, t.area.height().dp).clickable(
+                                when (action) {
+                                    is TapAction.Media -> actionSendBroadcast(MusicControlReceiver.intent(context, action.command))
+                                    is TapAction.RefreshMap -> actionSendBroadcast(com.sidequest.widgetmaker.feeds.MapRefreshReceiver.intent(context))
+                                    else -> actionStartActivity(TapIntents.intent(context, action))
+                                },
+                            ),
+                        ) {}
+                    }
+                }
                 return@Box
             }
             // A scrolling list runs right down to a curved bottom edge, cut off along the curve (see Shapes.listFlows).

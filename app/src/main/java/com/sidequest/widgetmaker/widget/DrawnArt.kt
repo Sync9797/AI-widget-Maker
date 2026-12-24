@@ -37,7 +37,21 @@ object DrawnArt {
         val accent: Int = ink,
         /** A full-color weather picture by its Meteocons name ("clear_day"), as a still; null if there's none. */
         val picture: (String) -> Bitmap? = { null },
-    )
+    ) {
+        /** Tap areas the drawing asks for, in dp from the panel's top left, each with its tap ("{calendar.1.link}"). */
+        val taps = mutableListOf<Tap>()
+
+        /** Asks for a tap area: [tap] (a design tap, filled from the values when it's used) over [area]. */
+        fun tap(area: android.graphics.RectF, tap: String?) {
+            if (!tap.isNullOrBlank()) taps += Tap(android.graphics.RectF(area), tap)
+        }
+    }
+
+    /** A tap area over a drawn widget. */
+    data class Tap(val area: android.graphics.RectF, val tap: String)
+
+    /** A drawn widget: its picture, and the parts of it that open something of their own. */
+    class Drawn(val bitmap: Bitmap, val taps: List<Tap>)
 
     /**
      * [design]'s drawn picture for a panel [wDp]×[hDp] of [shape], in [styler]'s colors, or null when it isn't
@@ -46,12 +60,12 @@ object DrawnArt {
     fun forPanel(
         context: android.content.Context, design: com.sidequest.widgetmaker.spec.WidgetDesign, shape: com.sidequest.widgetmaker.spec.WidgetShape,
         wDp: Int, hDp: Int, styler: com.sidequest.widgetmaker.spec.Styler, values: Map<String, String>, dark: Boolean,
-    ): Bitmap? {
+    ): Drawn? {
         val name = design.drawn ?: return null
         if (com.sidequest.widgetmaker.spec.Shapes.family(shape) != com.sidequest.widgetmaker.spec.ShapeFamily.card) return null
         val role = com.sidequest.widgetmaker.spec.Role.Text
         val res = context.resources
-        return draw(name, Spec(
+        val spec = Spec(
             wDp, hDp, res.displayMetrics.density, res.configuration.fontScale,
             ink = styler.argb(role, "#FF0D2142", dark),
             sub = styler.argb(role, "#B30D2142", dark),
@@ -59,7 +73,8 @@ object DrawnArt {
             values = values,
             accent = styler.argb(com.sidequest.widgetmaker.spec.Role.Strong, "#FF6B5BD6", dark),
             picture = { mc -> stillOf(context, mc) },
-        ))
+        )
+        return draw(name, spec)?.let { Drawn(it, spec.taps.toList()) }
     }
 
     /** The names a design's "drawn" can take, and what each is (told to Claude, see Prompts). */
@@ -72,6 +87,9 @@ object DrawnArt {
         "briefing" to "the day: next event, drive time and health over a giant day number, with the temperature",
         "forecast" to "the weather now with the next hours and the days ahead as low-to-high bars",
         "weatherGauge" to "the temperature on a gauge from today's low to high",
+        "upcoming" to "the next event big with its time, then the events after it, and a + to add one",
+        "monthAgenda" to "this month's grid beside the next events (a big date on small sizes)",
+        "month" to "this month's grid with today marked and event days dotted (two months when wide)",
     )
 
     /** The first frame of a Meteocons picture, kept once loaded (they're small, and the same few come up again). */
@@ -101,6 +119,9 @@ object DrawnArt {
             "briefing" -> DrawnDay.briefing(c, spec, pen)
             "forecast" -> DrawnWeather.forecast(c, spec, pen)
             "weatherGauge" -> DrawnWeather.gauge(c, spec, pen)
+            "upcoming" -> DrawnCalendar.upcoming(c, spec, pen)
+            "monthAgenda" -> DrawnCalendar.monthAgenda(c, spec, pen)
+            "month" -> DrawnCalendar.monthOnly(c, spec, pen)
         }
         return out
     }

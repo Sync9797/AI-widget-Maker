@@ -82,11 +82,18 @@ internal object DrawnBriefs {
             return
         }
         val now = LocalDateTime.now()
-        val labelBase = p + pen.capHeight(15f, false)
-        pen.text(c, pen.fit(now.format(DateTimeFormatter.ofPattern(if (w >= 200) "EEEE d MMMM" else "EEE d MMM", Locale.getDefault())), w - 2 * p, 15f, Weight.Medium), p, labelBase, 15f, s.sub, Weight.Medium)
-        var y = labelBase + 8 + pen.lineHeight(20f)
-        pen.text(c, pen.fit(greeting(now.hour), w - 2 * p, 20f, Weight.Bold), p, y - pen.descent(20f), 20f, s.ink, Weight.Bold)
-        y += 14
+        // The giant day number top left, the weekday and the greeting beside it, on its baseline.
+        val big = if (h >= 300 && w >= 250) 72f else 56f
+        val day = now.dayOfMonth.toString()
+        val bigBase = p + pen.capHeight(big, true)
+        pen.text(c, day, p - 2, bigBase, big, s.ink, Weight.Bold)
+        val bx = p - 2 + pen.width(day, big, Weight.Bold) + 12
+        val bw = w - p - bx
+        pen.text(c, pen.fit(now.format(DateTimeFormatter.ofPattern(if (bw >= 90) "EEEE" else "EEE", Locale.getDefault())), bw, 17f, Weight.Bold), bx, bigBase - pen.lineHeight(15f) - 2, 17f, s.ink, Weight.Bold)
+        // "Good evening", or just "Evening" when that doesn't fit.
+        val hello = greeting(now.hour).let { g -> if (pen.width(g, 15f, Weight.Regular) <= bw) g else g.substringAfter(' ').replaceFirstChar { it.uppercase() } }
+        pen.text(c, pen.fit(hello, bw, 15f, Weight.Regular), bx, bigBase, 15f, s.sub, Weight.Regular)
+        var y = bigBase + 20
         // The rows: two columns when wide and short, else one.
         val twoCols = w >= 300 && h < 280
         val r = 16f
@@ -157,6 +164,15 @@ internal object DrawnBriefs {
         s.tap(RectF(0f, 0f, colR + 4, y + 8), "{calendar.1.link}")
         // Tall: what comes after.
         if (wide) DrawnCalendar.after(c, s, pen, w * 0.55f + 8, p + 4, w - p, h - p, rule = false)
-        else if (h - p - y > 70) DrawnCalendar.after(c, s, pen, p, y + 20, w - p, h - p)
+        else if (h >= 300) {
+            // Tall: the giant date at the bottom, and what comes after the event above it when there's room.
+            val big = 72f
+            val now = LocalDateTime.now()
+            val dayBase = h - p - pen.lineHeight(15f) - 4
+            pen.text(c, now.dayOfMonth.toString(), p - 2, dayBase, big, s.ink, Weight.Bold)
+            pen.text(c, now.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())), p, h - p - pen.descent(15f), 15f, s.ink, Weight.Bold)
+            val dateTop = dayBase - pen.capHeight(big, true) - 16
+            if (dateTop - y > 70) DrawnCalendar.after(c, s, pen, p, y + 20, w - p, dateTop)
+        } else if (h - p - y > 70) DrawnCalendar.after(c, s, pen, p, y + 20, w - p, h - p)
     }
 }

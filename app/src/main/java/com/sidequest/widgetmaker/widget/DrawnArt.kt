@@ -1,0 +1,310 @@
+package com.sidequest.widgetmaker.widget
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import android.graphics.Typeface
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * Widgets drawn whole as one picture, the way Claude's own widgets are: free curves, soft fills and exact type,
+ * which a home screen's building blocks can't do. Our data and permissions, a drawn look. A design opts in with
+ * "drawn" (see [com.sidequest.widgetmaker.spec.WidgetDesign.drawn]); its own root stays as the fallback.
+ *
+ * Sizes are in dp and sp like the rest of the widget, turned into pixels by [density] and [fontScale].
+ */
+object DrawnArt {
+    /** What a drawn widget needs: its size, the screen, its colors and its values. */
+    class Spec(
+        val wDp: Int,
+        val hDp: Int,
+        val density: Float,
+        val fontScale: Float,
+        /** Main text. */
+        val ink: Int,
+        /** Soft text. */
+        val sub: Int,
+        /** Faint lines and tracks. */
+        val track: Int,
+        val values: Map<String, String>,
+    )
+
+    /**
+     * [design]'s drawn picture for a panel [wDp]×[hDp] of [shape], in [styler]'s colors, or null when it isn't
+     * drawn there (no drawing, or a pill or round shape, which keep the design's own layout).
+     */
+    fun forPanel(
+        context: android.content.Context, design: com.sidequest.widgetmaker.spec.WidgetDesign, shape: com.sidequest.widgetmaker.spec.WidgetShape,
+        wDp: Int, hDp: Int, styler: com.sidequest.widgetmaker.spec.Styler, values: Map<String, String>, dark: Boolean,
+    ): Bitmap? {
+        val name = design.drawn ?: return null
+        if (com.sidequest.widgetmaker.spec.Shapes.family(shape) != com.sidequest.widgetmaker.spec.ShapeFamily.card) return null
+        val role = com.sidequest.widgetmaker.spec.Role.Text
+        val res = context.resources
+        return draw(name, Spec(
+            wDp, hDp, res.displayMetrics.density, res.configuration.fontScale,
+            ink = styler.argb(role, "#FF0D2142", dark),
+            sub = styler.argb(role, "#B30D2142", dark),
+            track = (styler.argb(role, "#FF0D2142", dark) and 0x00FFFFFF) or (0x33 shl 24),
+            values = values,
+        ))
+    }
+
+    /** The names a design's "drawn" can take. */
+    val NAMES = setOf("heartRate")
+
+    /** [name]'s picture, or null if there's no such drawing. Kept to about a million pixels (widget updates are limited). */
+    fun draw(name: String, spec: Spec): Bitmap? {
+        if (name !in NAMES) return null
+        val scale = min(spec.density, kotlin.math.sqrt(1_200_000f / max(1, spec.wDp * spec.hDp)))
+        val out = Bitmap.createBitmap((spec.wDp * scale).roundToInt().coerceAtLeast(8), (spec.hDp * scale).roundToInt().coerceAtLeast(8), Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.scale(scale, scale)
+        // Everything below is laid out in dp.
+        val pen = Pen(spec)
+        when (name) {
+            "heartRate" -> heartRate(c, spec, pen)
+        }
+        return out
+    }
+
+    // ---- Heart rate ----
+
+    /** Heart red: a color that means something, kept in every theme. */
+    private const val HEART = 0xFFFF4D6A.toInt()
+
+    private fun heartRate(c: Canvas, s: Spec, pen: Pen) {
+        val w = s.wDp.toFloat()
+        val h = s.hDp.toFloat()
+        val pad = if (s.wDp < 150 || s.hDp < 130) 16f else 20f
+        val series = smooth(s.values["health.heart.series"].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }, 48)
+        val last = s.values["health.heart.last"]?.takeIf { it.isNotBlank() && it != "--" }
+        val hero = last ?: "—"
+        val lo = s.values["health.heartMin"]
+        val hi = s.values["health.heartMax"]
+        val resting = s.values["health.restingHeart"]?.filter { it.isDigit() }?.toIntOrNull()
+        val range = if (lo != null && hi != null) "$lo–$hi" else null
+
+        // One row: the heart, the number, and a little line of the day beside it.
+        if (h < 130) {
+            val mid = h / 2
+            heart(c, pad + 11, mid, 22f, HEART)
+            val x = pad + 30
+            val heroSize = 34f
+            val base = mid + pen.capHalf(heroSize, bold = true)
+            pen.text(c, hero, x, base, heroSize, s.ink, Weight.Bold)
+            val after = x + pen.width(hero, heroSize, Weight.Bold) + 4
+            pen.text(c, "bpm", after, base, 15f, s.sub, Weight.Regular)
+            val chartLeft = after + pen.width("bpm", 15f, Weight.Regular) + 16
+            if (w - pad - chartLeft > 40 && series.size > 1) {
+                curve(c, series, chartLeft, pad, w - pad, h - pad, null, s, glowDot = true)
+            }
+            return
+        }
+
+        val wide = w >= 250 && h < 280
+        val big = h >= 280
+        // Label: the heart and its name, top left; today's range at the end when there's room.
+        val labelBase = pad + pen.capHeight(15f, bold = false)
+        heart(c, pad + 8, labelBase - pen.capHeight(15f, false) / 2, 16f, HEART)
+        pen.text(c, "Heart rate", pad + 22, labelBase, 15f, s.sub, Weight.Medium)
+        if (range != null && w >= 200 && !wide) pen.textEnd(c, range, w - pad, labelBase, 15f, s.sub, Weight.Regular)
+
+        if (wide) {
+            // Wide: the number on the left, the day's line on the right.
+            val leftW = min(160f, w * 0.42f)
+            val heroSize = if (h >= 170) 48f else 34f
+            val heroBase = labelBase + 10 + pen.capHeight(heroSize, true)
+            pen.text(c, hero, pad, heroBase, heroSize, s.ink, Weight.Bold)
+            pen.text(c, "bpm", pad + pen.width(hero, heroSize, Weight.Bold) + 4, heroBase, 15f, s.sub, Weight.Regular)
+            var y = heroBase + 22
+            if (range != null && y < h - pad) { pen.text(c, "Today $range", pad, y, 15f, s.sub, Weight.Regular); y += 20 }
+            if (resting != null && y < h - pad) pen.text(c, "Resting $resting", pad, y, 15f, s.sub, Weight.Regular)
+            val left = pad + leftW + 8
+            val times = h >= 150
+            val bottom = h - pad - if (times) 20 else 0
+            if (series.size > 1) curve(c, series, left, pad + 4, w - pad, bottom, resting, s, glowDot = true) else empty(c, left, w - pad, bottom, s, pen)
+            if (times) timeLabels(c, s, pen, left, w - pad, h - pad)
+            return
+        }
+
+        // Small, tall and large: the number under the label, the line under it.
+        val heroSize = if (big) 48f else if (h >= 170) 48f else 34f
+        val heroBase = labelBase + 10 + pen.capHeight(heroSize, true)
+        pen.text(c, hero, pad, heroBase, heroSize, s.ink, Weight.Bold)
+        pen.text(c, "bpm", pad + pen.width(hero, heroSize, Weight.Bold) + 4, heroBase, 15f, s.sub, Weight.Regular)
+        val stats = big && w >= 150
+        val statsH = if (stats) 52f else 0f
+        val times = h >= 170
+        val chartTop = heroBase + 14
+        val chartBottom = h - pad - statsH - if (times) 20 else 0
+        if (chartBottom - chartTop > 24) {
+            if (series.size > 1) curve(c, series, pad, chartTop, w - pad, chartBottom, if (big) resting else null, s, glowDot = true)
+            else empty(c, pad, w - pad, chartBottom, s, pen)
+            if (times) timeLabels(c, s, pen, pad, w - pad, chartBottom + 18)
+        }
+        if (stats) {
+            // Three values on the ground, evenly across: resting, HRV and the day's peak.
+            val parts = listOfNotNull(
+                resting?.let { "$it" to "resting" },
+                s.values["health.hrv"]?.takeIf { it.isNotBlank() && it != "--" }?.let { it to "HRV" },
+                hi?.let { it to "peak" },
+            ).let { all ->
+                // Only as many as fit side by side, widest first to go.
+                var shown = all
+                while (shown.size > 1 && shown.sumOf { (v, _) -> pen.width(v, 20f, Weight.Bold).toDouble() + 16 } > w - 2 * pad) shown = shown.dropLast(1)
+                shown
+            }
+            val col = (w - 2 * pad) / max(1, parts.size)
+            val valueBase = h - pad - 18
+            parts.forEachIndexed { i, (v, label) ->
+                val x = pad + col * i
+                pen.text(c, v, x, valueBase, 20f, s.ink, Weight.Bold)
+                pen.text(c, label, x, h - pad, 13f, s.sub, Weight.Regular)
+            }
+        }
+    }
+
+    /** The day's first, middle (when wide) and latest times under a line from [left] to [right]. */
+    private fun timeLabels(c: Canvas, s: Spec, pen: Pen, left: Float, right: Float, base: Float) {
+        s.values["health.heart.start"]?.let { pen.text(c, it, left, base, 13f, s.sub, Weight.Regular) }
+        if (right - left >= 230) s.values["health.heart.mid"]?.let { pen.textCenter(c, it, (left + right) / 2, base, 13f, s.sub, Weight.Regular) }
+        s.values["health.heart.end"]?.let { pen.textEnd(c, it, right, base, 13f, s.sub, Weight.Regular) }
+    }
+
+    /** No readings yet: a dotted line where the day's would be, and what it waits for. */
+    private fun empty(c: Canvas, left: Float, right: Float, bottom: Float, s: Spec, pen: Pen) {
+        val y = bottom - 12
+        c.drawLine(left, y, right, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = s.track; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND; pathEffect = DashPathEffect(floatArrayOf(2f, 6f), 0f)
+        })
+        pen.text(c, "Waiting for readings", left, y - 10, 13f, s.sub, Weight.Regular)
+    }
+
+    /**
+     * The day's line inside the box: a smooth curve in heart red over a fill that fades away, a dashed line at
+     * [resting] when given, and the latest reading as a dot with a soft halo.
+     */
+    private fun curve(c: Canvas, values: List<Float>, left: Float, top: Float, right: Float, bottom: Float, resting: Int?, s: Spec, glowDot: Boolean) {
+        val halo = 7f
+        val lo = min(values.min(), resting?.toFloat() ?: Float.MAX_VALUE) - 4
+        val hi = values.max() + 4
+        val l = left
+        val r = right - halo
+        val t = top + halo
+        val b = bottom
+        fun x(i: Int) = l + (r - l) * i / (values.size - 1)
+        fun y(v: Float) = b - (b - t) * (v - lo) / max(1f, hi - lo)
+        val pts = values.mapIndexed { i, v -> x(i) to y(v) }
+        val line = Path().apply {
+            moveTo(pts[0].first, pts[0].second)
+            // Catmull-Rom through the points, as cubic curves: smooth, and through every reading.
+            for (i in 0 until pts.size - 1) {
+                val p0 = pts[max(0, i - 1)]; val p1 = pts[i]; val p2 = pts[i + 1]; val p3 = pts[min(pts.size - 1, i + 2)]
+                cubicTo(
+                    p1.first + (p2.first - p0.first) / 6, p1.second + (p2.second - p0.second) / 6,
+                    p2.first - (p3.first - p1.first) / 6, p2.second - (p3.second - p1.second) / 6,
+                    p2.first, p2.second,
+                )
+            }
+        }
+        val fill = Path(line).apply { lineTo(pts.last().first, b); lineTo(pts.first().first, b); close() }
+        c.drawPath(fill, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, t, 0f, b, withAlpha(HEART, 0x59), withAlpha(HEART, 0x00), Shader.TileMode.CLAMP)
+        })
+        resting?.let {
+            val ry = y(it.toFloat())
+            c.drawLine(l, ry, r, ry, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = s.track; strokeWidth = 1.5f; pathEffect = DashPathEffect(floatArrayOf(4f, 4f), 0f)
+            })
+        }
+        c.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = HEART; style = Paint.Style.STROKE; strokeWidth = 2.5f; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
+        })
+        if (glowDot) {
+            val (dx, dy) = pts.last()
+            c.drawCircle(dx, dy, halo, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(HEART, 0x40) })
+            c.drawCircle(dx, dy, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = HEART })
+        }
+    }
+
+    /** A filled heart [size] across, centered on ([cx], [cy]). */
+    private fun heart(c: Canvas, cx: Float, cy: Float, size: Float, color: Int) {
+        val s = size / 24f
+        val p = Path().apply {
+            // Material's heart, in a 24 box.
+            moveTo(12f, 21.35f)
+            lineTo(10.55f, 20.03f)
+            cubicTo(5.4f, 15.36f, 2f, 12.28f, 2f, 8.5f)
+            cubicTo(2f, 5.42f, 4.42f, 3f, 7.5f, 3f)
+            cubicTo(9.24f, 3f, 10.91f, 3.81f, 12f, 5.09f)
+            cubicTo(13.09f, 3.81f, 14.76f, 3f, 16.5f, 3f)
+            cubicTo(19.58f, 3f, 22f, 5.42f, 22f, 8.5f)
+            cubicTo(22f, 12.28f, 18.6f, 15.36f, 13.45f, 20.04f)
+            close()
+        }
+        c.save()
+        c.translate(cx - size / 2, cy - size / 2)
+        c.scale(s, s)
+        c.drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+        c.restore()
+    }
+
+    /** [values] averaged down to at most [count] points, so the curve is calm rather than jagged. */
+    internal fun smooth(values: List<Int>, count: Int): List<Float> {
+        if (values.size <= count) return values.map { it.toFloat() }
+        return (0 until count).map { i ->
+            val from = values.size * i / count
+            val to = max(from + 1, values.size * (i + 1) / count)
+            values.subList(from, to).average().toFloat()
+        }
+    }
+
+    private fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+
+    // ---- Type ----
+
+    enum class Weight { Regular, Medium, Bold }
+
+    /** Draws text in sp at dp positions (the canvas is already in dp): sizes follow the phone's text size. */
+    private class Pen(private val spec: Spec) {
+        private val faces = mapOf(
+            Weight.Regular to Typeface.create("sans-serif", Typeface.NORMAL),
+            Weight.Medium to Typeface.create("sans-serif-medium", Typeface.NORMAL),
+            Weight.Bold to Typeface.create("sans-serif", Typeface.BOLD),
+        )
+
+        private fun paint(size: Float, color: Int, weight: Weight) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = faces[weight]
+            textSize = size * spec.fontScale
+            this.color = color
+            // Big numbers sit a little tighter, as display type does.
+            if (size >= 28) letterSpacing = -0.02f
+        }
+
+        fun width(text: String, size: Float, weight: Weight) = paint(size, 0, weight).measureText(text)
+
+        fun capHeight(size: Float, bold: Boolean): Float {
+            val b = android.graphics.Rect()
+            paint(size, 0, if (bold) Weight.Bold else Weight.Regular).getTextBounds("8", 0, 1, b)
+            return b.height().toFloat()
+        }
+
+        fun capHalf(size: Float, bold: Boolean) = capHeight(size, bold) / 2
+
+        fun text(c: Canvas, text: String, x: Float, baseline: Float, size: Float, color: Int, weight: Weight) =
+            c.drawText(text, x, baseline, paint(size, color, weight))
+
+        fun textEnd(c: Canvas, text: String, right: Float, baseline: Float, size: Float, color: Int, weight: Weight) =
+            c.drawText(text, right - width(text, size, weight), baseline, paint(size, color, weight))
+
+        fun textCenter(c: Canvas, text: String, center: Float, baseline: Float, size: Float, color: Int, weight: Weight) =
+            c.drawText(text, center - width(text, size, weight) / 2, baseline, paint(size, color, weight))
+    }
+}

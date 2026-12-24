@@ -495,6 +495,13 @@ internal fun DesignWidget(
             }
             // The panel's own tap, under the content: parts without a tap of their own let it through.
             AndroidRemoteViews(remoteViews = tapLayer(context, open), modifier = GlanceModifier.fillMaxSize())
+            // A drawn design: one picture over the panel, the whole widget's tap under it.
+            val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val drawn = DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.feeds, night)
+            if (drawn != null) {
+                Image(provider = ImageProvider(drawn), contentDescription = design.name, modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                return@Box
+            }
             // A scrolling list runs right down to a curved bottom edge, cut off along the curve (see Shapes.listFlows).
             // Which parts show is decided as for the usual padding (size rules don't hang on a few dp at the bottom).
             val shown = Fit((panel.width / k).toInt(), (panel.height / k).toInt(), tokens, inner = (panel.height / k).toInt() - panel.padTop - panel.padV, family = com.sidequest.widgetmaker.spec.Shapes.family(panel.shape))

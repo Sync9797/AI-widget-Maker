@@ -81,10 +81,26 @@ object Music {
             context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listener(context))
         }.getOrNull().orEmpty()
         val last = current(context)?.packageName
-        return sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        // A session that says it's playing while the phone is silent (an app that quit mid-ad, say) shouldn't win
+        // over the one you last used.
+        val audible = audioPlaying(context)
+        return sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING && (audible || remote(it)) }
             ?: sessions.firstOrNull { it.packageName == last }
+            ?: sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
             ?: sessions.firstOrNull()
     }
+
+    /** Whether the phone is playing music, video or podcast audio right now (on its speaker, headphones or Bluetooth). */
+    private fun audioPlaying(context: Context): Boolean =
+        runCatching { context.getSystemService(AudioManager::class.java).isMusicActive }.getOrDefault(true)
+
+    /** Playing somewhere else (Cast, a TV): the phone itself stays silent, so its session is taken at its word. */
+    private fun remote(c: MediaController): Boolean =
+        c.playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
+
+    /** What the session says: playing (or buffering). */
+    private fun claimsPlaying(c: MediaController?): Boolean =
+        c?.playbackState?.state in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING)
 
     /** Saves what [controller] is playing (or that nothing is) and redraws the widgets if it changed. */
     fun save(context: Context, controller: MediaController?) {
@@ -97,7 +113,9 @@ object Music {
                 album = meta?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
                 packageName = it.packageName,
                 appName = label(context, it.packageName),
-                playing = it.playbackState?.state in setOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING),
+                // Playing only if the phone is actually making sound too (or it plays on a TV): some apps leave their
+                // session saying "playing" after they stop, which kept the widget showing a pause button.
+                playing = claimsPlaying(it) && (it.playbackState?.state == PlaybackState.STATE_BUFFERING || remote(it) || audioPlaying(context)),
                 positionMs = it.playbackState?.position?.coerceAtLeast(0) ?: 0,
                 updatedAt = it.playbackState?.lastPositionUpdateTime?.takeIf { t -> t > 0 } ?: SystemClock.elapsedRealtime(),
                 durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0,
@@ -109,7 +127,7 @@ object Music {
         if (now == current(context)) {
             if (artChanged) redrawSoon(context)
             // After the app was closed and opened again, the saved song can already match: still keep watching it.
-            if (now?.playing == true && ticker?.isActive != true) tick(context, true)
+            if (claimsPlaying(controller) && ticker?.isActive != true) tick(context, true)
             return
         }
         if (now == null) p.edit().clear().apply() else p.edit()
@@ -117,7 +135,9 @@ object Music {
             .putString("package", now.packageName).putString("app", now.appName).putBoolean("playing", now.playing)
             .putLong("position", now.positionMs).putLong("updatedAt", now.updatedAt).putLong("duration", now.durationMs)
             .apply()
-        tick(context, now?.playing == true)
+        // Kept checking while the session says it plays, even when silent, so sound starting a moment later shows.
+        tick(context, claimsPlaying(controller))
+        if (claimsPlaying(controller) && now?.playing == false) recheckSoon(context)
         redrawSoon(context)
     }
 
@@ -224,7 +244,8 @@ object Music {
                 n++
                 // Stops this loop (through save) once it isn't playing any more.
                 recheck(app)
-                if (n % (20_000 / CHECK_MS).toInt() != 0) continue
+                // Progress bars move only while sound is really playing.
+                if (n % (20_000 / CHECK_MS).toInt() != 0 || current(app)?.playing != true) continue
                 val store = com.sidequest.widgetmaker.data.DesignStore(app)
                 val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
                 manager.getGlanceIds(AiWidget::class.java).forEach { id ->

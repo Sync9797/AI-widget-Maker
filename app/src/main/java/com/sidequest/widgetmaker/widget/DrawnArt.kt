@@ -104,6 +104,10 @@ object DrawnArt {
         "nowPlaying" to "what's playing: the cover, title and artist, progress, and previous / play-pause / next",
         "musicMini" to "a compact player: a small cover, title and artist, and the three controls",
         "notifications" to "missed messages as rows of app icon, who and what; a big smile when there are none",
+        "crypto" to "Bitcoin's price big with its change, then other coins as rows",
+        "commute" to "the drive time big, a lane colored by traffic, then the next event and the weather when tall",
+        "news" to "the lead local headline big, then more headlines as rows",
+        "events" to "the next event nearby big with when and where, then more as rows with day tiles",
     )
 
     /** Drawings that show the album art. */
@@ -160,6 +164,10 @@ object DrawnArt {
             "nowPlaying" -> DrawnMedia.nowPlaying(c, spec, pen)
             "musicMini" -> DrawnMedia.nowPlaying(c, spec, pen, mini = true)
             "notifications" -> DrawnMedia.notifications(c, spec, pen)
+            "crypto" -> DrawnFeeds.crypto(c, spec, pen)
+            "commute" -> DrawnFeeds.commute(c, spec, pen)
+            "news" -> DrawnFeeds.news(c, spec, pen)
+            "events" -> DrawnFeeds.events(c, spec, pen)
         }
         return out
     }

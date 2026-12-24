@@ -128,7 +128,7 @@ internal object DrawnCalendar {
         today.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
     /** [text] in up to [max] lines no wider than [width], the last cut short with "…". */
-    private fun wrap(pen: Pen, text: String, width: Float, size: Float, max: Int): List<String> {
+    internal fun wrap(pen: Pen, text: String, width: Float, size: Float, max: Int): List<String> {
         val out = mutableListOf<String>()
         var rest = text.trim()
         while (rest.isNotEmpty() && out.size < max) {

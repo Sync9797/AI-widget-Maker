@@ -827,6 +827,26 @@ internal object StarterDesigns {
               ${stats(stat("{health.restingHeart}", "resting"), stat("{health.hrv}", "HRV"))}]}]}""", ""","drawn":"heartRate""""),
         ),
         Triple(
+            "Heart rate (drawn)", "Heart rate, drawn like Claude's widgets.",
+            card("Heart rate (drawn)", 20, """
+            {"type":"column","tap":"health","children":[
+             ${label("heart", "Heart rate", """{"type":"text","text":"{health.heartMin}–{health.heartMax}","size":15,"color":"$SUB","maxLines":1,"show":{"minWidth":200}}""")},
+             {"type":"spacer","size":4,"show":{"minHeight":130}},
+             {"type":"row","verticalAlign":"bottom","children":[
+              {"type":"text","text":"{health.heart.last}","size":34,"color":"$INK","weight":"bold","maxLines":1},
+              {"type":"text","text":" bpm","size":15,"color":"$SUB","maxLines":1,"grow":true}]},
+             {"type":"column","grow":true,"show":{"minHeight":150},"children":[
+              {"type":"spacer","size":8},
+              {"type":"chart","series":"{health.heart.series}","height":60,"color":"$STRONG","grow":true},
+              {"type":"row","children":[
+               {"type":"text","text":"{health.heart.start}","size":13,"color":"$SUB","grow":true,"maxLines":1},
+               {"type":"text","text":"{health.heart.mid}","size":13,"color":"$SUB","grow":true,"align":"center","maxLines":1,"show":{"minWidth":250}},
+               {"type":"text","text":"{health.heart.end}","size":13,"color":"$SUB","maxLines":1}]}]},
+             {"type":"column","show":{"minHeight":260},"children":[
+              {"type":"spacer","size":16},
+              ${stats(stat("{health.restingHeart}", "resting"), stat("{health.hrv}", "HRV"))}]}]}""", ""","drawn":"heartRate""""),
+        ),
+        Triple(
             "NOOP recovery", "Charge on a gauge, with effort and HRV.",
             card("NOOP recovery", 20, """
             {"type":"column","tap":"health","children":[

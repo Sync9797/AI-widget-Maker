@@ -28,7 +28,21 @@ object MusicMath {
         return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
     }
 
-    fun values(now: NowPlaying?, hasAccess: Boolean, elapsedNow: Long = now?.updatedAt ?: 0): Map<String, String> {
+    fun values(now: NowPlaying?, hasAccess: Boolean, elapsedNow: Long = now?.updatedAt ?: 0, last: NowPlaying? = null): Map<String, String> {
+        if (now == null && hasAccess && last != null && last.title.isNotBlank()) {
+            // The music app closed: the last song stays, ready to resume, instead of "Nothing playing".
+            return mapOf(
+                "music.title" to last.title,
+                "music.artist" to last.artist,
+                "music.album" to last.album,
+                "music.app" to last.appName,
+                "music.state" to "Last played",
+                "music.line" to "Last played · " + listOf(last.title, last.artist).filter { it.isNotBlank() }.joinToString(" · "),
+                "music.playIcon" to "play",
+                "music.last" to "yes",
+                "music.last.package" to last.packageName,
+            )
+        }
         if (now == null) {
             val text = if (hasAccess) "Nothing playing" else "Allow music access"
             return mapOf(

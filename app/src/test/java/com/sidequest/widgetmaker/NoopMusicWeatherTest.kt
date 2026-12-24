@@ -94,6 +94,15 @@ class MusicTest {
     fun nothingPlayingOrNoAccess() {
         assertEquals("Nothing playing", MusicMath.values(null, hasAccess = true)["music.title"])
         assertEquals("Allow music access", MusicMath.values(null, hasAccess = false)["music.title"])
+        // Once the music app closes, the last song stays, ready to resume.
+        val last = NowPlaying("Midnight City", "M83", "Hurry Up", "com.spotify.music", "Spotify", playing = false)
+        val v = MusicMath.values(null, hasAccess = true, last = last)
+        assertEquals("Midnight City", v["music.title"])
+        assertEquals("Last played", v["music.state"])
+        assertEquals("yes", v["music.last"])
+        assertEquals("com.spotify.music", v["music.last.package"])
+        assertEquals(null, v["music.playing"])
+        assertEquals("Allow music access", MusicMath.values(null, hasAccess = false, last = last)["music.title"])
         // Not shared yet: a placeholder, not a raw {token}.
         assertEquals("--", tokens.fill("{music.artist}"))
     }

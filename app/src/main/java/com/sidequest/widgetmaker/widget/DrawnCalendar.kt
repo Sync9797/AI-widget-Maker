@@ -78,6 +78,14 @@ internal object DrawnCalendar {
     /** What to say with nothing coming: set up the calendar first, or a calm "Nothing coming up". */
     private fun empty(s: Spec) = if (s.v("calendar.d0.num") == null) "Turn on Your calendar in Settings" else "Nothing coming up"
 
+    /** The events after the next one as rows, under a soft rule, in the box (for the Smart stack). */
+    fun after(c: Canvas, s: Spec, pen: Pen, left: Float, top: Float, right: Float, bottom: Float, rule: Boolean = true) {
+        val list = events(s).drop(1)
+        if (list.isEmpty()) return
+        if (rule) c.drawRoundRect(left, top, right, top + 1.5f, 1f, 1f, fill(s.track))
+        rows(c, s, pen, list, left, top + if (rule) 16 else 0, right, bottom, gap = 10f)
+    }
+
     // ---- Upcoming events ----
 
     fun upcoming(c: Canvas, s: Spec, pen: Pen) {

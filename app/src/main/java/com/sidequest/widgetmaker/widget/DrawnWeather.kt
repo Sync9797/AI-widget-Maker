@@ -11,6 +11,7 @@ import com.sidequest.widgetmaker.widget.DrawnArt.Weight
 import com.sidequest.widgetmaker.widget.DrawnArt.v
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -144,10 +145,13 @@ internal object DrawnWeather {
         condition?.let { y += pen.lineHeight(15f); pen.text(c, pen.fit(it, leftW, 15f, Weight.Medium), p, y - pen.descent(15f), 15f, s.ink, Weight.Medium) }
         if (hiLo.isNotEmpty()) { y += pen.lineHeight(15f); pen.text(c, hiLo, p, y - pen.descent(15f), 15f, s.sub, Weight.Regular) }
         if (wide && h < 280) {
-            // Wide: the next hours on the right.
+            // Wide: the next hours on the right, the chance of rain as a curve over them when there's room.
             val left = w * 0.42f + p
             val used = hoursHeight(pen)
-            hours(c, s, pen, if (w >= 420) 5 else 4, left, (h - used) / 2, w - p)
+            val count = if (w >= 420) 5 else 4
+            val hoursTop = h - p - used
+            if (hoursTop - p >= 36 && rainCurve(c, s, pen, count, left, p, w - p, hoursTop - 8)) hours(c, s, pen, count, left, hoursTop, w - p)
+            else hours(c, s, pen, count, left, (h - used) / 2, w - p)
             return
         }
         // Tall and large: the hours, then the days as bars.
@@ -158,7 +162,38 @@ internal object DrawnWeather {
         if (h - p - top >= 30) days(c, s, pen, p, top, w - p, h - p)
     }
 
-    private fun hoursHeight(pen: Pen) = pen.lineHeight(13f) + 28 + 4 + pen.lineHeight(15f)
+    private fun hoursHeight(pen: Pen) = pen.lineHeight(13f) + 30 + 4 + pen.lineHeight(15f)
+
+    /** Rain's own blue. */
+    private const val RAIN = 0xFF3D8BFF.toInt()
+
+    /**
+     * The chance of rain over the next [count] hours as a filled curve, from 0 to 100%, each point over its hour's
+     * column (as [hours] lays them out), the likeliest hour dotted with its percent. A label sits top left. False if
+     * the hours don't say their chance.
+     */
+    private fun rainCurve(c: Canvas, s: Spec, pen: Pen, count: Int, left: Float, top: Float, right: Float, bottom: Float): Boolean {
+        val chances = (1..count).map { n -> s.v("weather.h$n.rain")?.trimEnd('%')?.toFloatOrNull() ?: return false }
+        val slot = (right - left) / count
+        val peak = chances.indices.maxByOrNull { chances[it] } ?: return false
+        val most = chances[peak].roundToInt()
+        // A row on top for the words: the peak's percent over its hour, or "No rain expected".
+        val labelBase = top + pen.capHeight(13f, true)
+        val t = labelBase + 8
+        DrawnArt.curve(c, chances, left + slot / 2, t, right - slot / 2 + 7f, bottom, 0, s, glowDot = false, color = RAIN, range = 0f to 100f)
+        if (most == 0) {
+            pen.text(c, "No rain expected", left + slot / 2 - 6, labelBase, 13f, s.sub, Weight.Medium)
+        } else {
+            val x = left + slot / 2 + (right - left - slot) * peak / max(1, count - 1)
+            val y = bottom - (bottom - t - 7f) * chances[peak] / 100f
+            c.drawCircle(x, y, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DrawnArt.withAlpha(RAIN, 0x40) })
+            c.drawCircle(x, y, 3.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = RAIN })
+            val label = "$most% rain"
+            val lw = pen.width(label, 13f, Weight.Bold)
+            pen.text(c, label, (x - lw / 2).coerceIn(left, right - lw), labelBase, 13f, RAIN, Weight.Bold)
+        }
+        return true
+    }
 
     // ---- Gauge ----
 

@@ -488,7 +488,7 @@ internal object StarterDesigns {
               ${line("car", "{traffic.commute}", "{traffic.delay}", "{\"minHeight\":200,\"ifSet\":\"{traffic.commute}\"}")},
               ${line("bolt", "Charge {health.charge}", "{health.charge.label}", "{\"minHeight\":240,\"ifSet\":\"{health.charge}\"}")},
               ${line("steps", "{health.stepsLeft.text}", "", "{\"minHeight\":280,\"ifSet\":\"{health.stepsLeft.text}\"}")},
-              ${line("calendar", "{calendar.2}", "{calendar.2.when}", "{\"minHeight\":320,\"ifSet\":\"{calendar.2}\"}")}]}]}"""),
+              ${line("calendar", "{calendar.2}", "{calendar.2.when}", "{\"minHeight\":320,\"ifSet\":\"{calendar.2}\"}")}]}]}""", ""","drawn":"briefingList""""),
         ),
         Triple(
             "Smart stack", "Your next meeting, music or the weather.",
@@ -511,7 +511,7 @@ internal object StarterDesigns {
               {"type":"spacer","size":16},
               {"type":"column","show":{"ifEmpty":"{calendar.soon}{music.playing}"},"children":[${hours()}]},
               {"type":"column","show":{"ifSet":"{calendar.soon}"},"children":[${eventRow(2)}]},
-              {"type":"progress","value":"{music.progress}","color":"$STRONG","trackColor":"$TILE","height":6,"tone":"strong","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"}}]}]}"""),
+              {"type":"progress","value":"{music.progress}","color":"$STRONG","trackColor":"$TILE","height":6,"tone":"strong","show":{"ifSet":"{music.playing}","ifEmpty":"{calendar.soon}"}}]}]}""", ""","drawn":"smartStack""""),
         ),
 
         // Clock & date

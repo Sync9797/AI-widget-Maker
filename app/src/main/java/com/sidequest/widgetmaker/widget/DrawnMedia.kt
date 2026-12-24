@@ -69,9 +69,10 @@ internal object DrawnMedia {
      * Previous, play/pause and next centered on [cx] at [cy], the middle a disc of [disc] across. Each gets a tap area
      * at least 44 across. Returns the row's width.
      */
-    private fun controls(c: Canvas, s: Spec, cx: Float, cy: Float, disc: Float): Float {
+    private fun controls(c: Canvas, s: Spec, cx: Float, cy: Float, disc: Float, maxW: Float = Float.MAX_VALUE): Float {
         val side = disc * 0.5f
-        val gap = max(disc * 0.95f, 40f)
+        // Spread out, but never wider than the room given (the side icons stay inside it).
+        val gap = min(max(disc * 0.95f, 40f), (maxW - side) / 2)
         val playing = s.v("music.playing") != null
         c.drawCircle(cx, cy, disc / 2, fill(s.accent))
         tinted(c, s.icon(if (playing) "pause" else "play"), on(s.accent), cx, cy, disc * 0.48f)
@@ -79,7 +80,7 @@ internal object DrawnMedia {
         tinted(c, s.icon("next"), s.ink, cx + gap, cy, side)
         val hit = max(44f, disc) / 2
         s.tap(RectF(cx - hit, cy - hit, cx + hit, cy + hit), "music:toggle")
-        val sideHit = min(22f, gap - hit)
+        val sideHit = max(10f, min(22f, gap - hit))
         s.tap(RectF(cx - gap - sideHit, cy - 22, cx - gap + sideHit, cy + 22), "music:prev")
         s.tap(RectF(cx + gap - sideHit, cy - 22, cx + gap + sideHit, cy + 22), "music:next")
         return gap * 2 + side
@@ -142,15 +143,27 @@ internal object DrawnMedia {
                 }
             }
             w >= 300 && h < 280 -> {
-                // Wide: a big cover on the left, the titles, progress and controls beside it.
-                val art = h - 2 * p
+                if (h >= 200) {
+                    // Wide and fairly tall (a 3x2): the controls across the bottom, the cover and titles above them.
+                    val disc = 48f
+                    val cy = h - p - disc / 2
+                    val art = min(cy - disc / 2 - 12 - p, w * 0.45f)
+                    cover(c, s, RectF(p, p, p + art, p + art))
+                    val left = p + art + 16
+                    val bottom = titles(c, s, pen, left, p - 2, w - p - left, if (mini) 15f else 17f)
+                    if (p + art - bottom > 16) progress(c, s, pen, left, w - p, p + art - 4, times = false)
+                    controls(c, s, w / 2, cy, disc, maxW = w - 2 * p)
+                    return
+                }
+                // Wide: a big cover on the left (no more than 40% of the width), the titles, progress and controls beside it.
+                val art = min(h - 2 * p, w * 0.4f)
                 cover(c, s, RectF(p, p, p + art, p + art))
                 val left = p + art + 16
                 val right = w - p
                 val bottom = titles(c, s, pen, left, p - 2, right - left, if (mini) 15f else 17f)
-                val disc = if (h >= 170) 48f else 40f
+                val disc = if (h >= 170 && right - left >= 170) 48f else 40f
                 val cy = h - p - disc / 2
-                controls(c, s, (left + right) / 2, cy, disc)
+                controls(c, s, (left + right) / 2, cy, disc, maxW = right - left)
                 val mid = (bottom + cy - disc / 2) / 2
                 if (cy - disc / 2 - bottom > 20) progress(c, s, pen, left, right, mid, times = false)
             }

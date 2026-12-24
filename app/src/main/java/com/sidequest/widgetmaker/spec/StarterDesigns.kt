@@ -590,7 +590,7 @@ internal object StarterDesigns {
               {"type":"row","children":[
                {"type":"text","text":"{weather.low}","size":13,"color":"$SUB","maxLines":1,"grow":true},
                {"type":"text","text":"{weather.high}","size":13,"color":"$SUB","maxLines":1}]},
-              {"type":"column","show":{"minHeight":250},"children":[{"type":"spacer","size":16},${hours()}]}]}]}"""),
+              {"type":"column","show":{"minHeight":250},"children":[{"type":"spacer","size":16},${hours()}]}]}]}""", ""","drawn":"weatherGauge""""),
         ),
         Triple(
             "Clock and weather", "The weather, the time and next hours.",
@@ -660,7 +660,7 @@ internal object StarterDesigns {
                 {"type":"spacer","size":4,"show":{"minHeight":190}},
                 {"type":"row","show":{"minHeight":190},"children":[${(0..6).joinToString(",") { forecastDayBottom(it) }}]}]}]},
               {"type":"text","text":"{weather.event}","size":15,"color":"$INK","weight":"medium","maxLines":1,"show":{"minHeight":250,"ifSet":"{weather.event}"}},
-              {"type":"column","show":{"minHeight":330},"children":[{"type":"spacer","size":16},${hours(5)}]}]}]}"""),
+              {"type":"column","show":{"minHeight":330},"children":[{"type":"spacer","size":16},${hours(5)}]}]}]}""", ""","drawn":"forecast""""),
         ),
 
         // Calendar

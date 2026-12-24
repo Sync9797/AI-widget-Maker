@@ -35,6 +35,8 @@ object DrawnArt {
         val values: Map<String, String>,
         /** The theme's accent, for rules and marks that don't carry a meaning of their own. */
         val accent: Int = ink,
+        /** A full-color weather picture by its Meteocons name ("clear_day"), as a still; null if there's none. */
+        val picture: (String) -> Bitmap? = { null },
     )
 
     /**
@@ -56,11 +58,30 @@ object DrawnArt {
             track = (styler.argb(role, "#FF0D2142", dark) and 0x00FFFFFF) or (0x33 shl 24),
             values = values,
             accent = styler.argb(com.sidequest.widgetmaker.spec.Role.Strong, "#FF6B5BD6", dark),
+            picture = { mc -> stillOf(context, mc) },
         ))
     }
 
-    /** The names a design's "drawn" can take. */
-    val NAMES = setOf("heartRate", "sleep", "stress", "activity", "date", "briefing")
+    /** The names a design's "drawn" can take, and what each is (told to Claude, see Prompts). */
+    val ABOUT = linkedMapOf(
+        "heartRate" to "heart rate now with today's curve",
+        "sleep" to "last night's sleep, its stages and the week",
+        "stress" to "today's stress with its curve",
+        "activity" to "steps to the goal, with kcal and heart rate",
+        "date" to "today's date as a giant day number under the next events",
+        "briefing" to "the day: next event, drive time and health over a giant day number, with the temperature",
+        "forecast" to "the weather now with the next hours and the days ahead as low-to-high bars",
+        "weatherGauge" to "the temperature on a gauge from today's low to high",
+    )
+
+    /** The first frame of a Meteocons picture, kept once loaded (they're small, and the same few come up again). */
+    private val stills = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
+
+    private fun stillOf(context: android.content.Context, mc: String): Bitmap? = stills[mc] ?: run {
+        val id = context.resources.getIdentifier("mc_%s_00".format(mc), "drawable", context.packageName)
+        if (id == 0) null else android.graphics.BitmapFactory.decodeResource(context.resources, id)?.also { stills[mc] = it }
+    }
+    val NAMES: Set<String> get() = ABOUT.keys
 
     /** [name]'s picture, or null if there's no such drawing. Kept to about a million pixels (widget updates are limited). */
     fun draw(name: String, spec: Spec): Bitmap? {
@@ -78,6 +99,8 @@ object DrawnArt {
             "activity" -> DrawnHealth.activity(c, spec, pen)
             "date" -> DrawnDay.date(c, spec, pen)
             "briefing" -> DrawnDay.briefing(c, spec, pen)
+            "forecast" -> DrawnWeather.forecast(c, spec, pen)
+            "weatherGauge" -> DrawnWeather.gauge(c, spec, pen)
         }
         return out
     }

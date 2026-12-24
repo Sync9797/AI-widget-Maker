@@ -466,7 +466,7 @@ internal object StarterDesigns {
                {"type":"text","text":"Nothing planned","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{calendar.tomorrow}"}}]},
               ${line("car", "{traffic.commute}", "{traffic.delay}", "{\"minHeight\":250,\"ifSet\":\"{traffic.commute}\"}")},
               ${line("steps", "{health.stepsLeft.text}", "", "{\"minHeight\":290,\"ifSet\":\"{health.stepsLeft.text}\"}")},
-              ${line("bolt", "Charge {health.charge}", "{health.charge.label}", "{\"minHeight\":330,\"ifSet\":\"{health.charge}\"}")}]}]}"""),
+              ${line("bolt", "Charge {health.charge}", "{health.charge.label}", "{\"minHeight\":330,\"ifSet\":\"{health.charge}\"}")}]}]}""", ""","drawn":"briefing""""),
         ),
         Triple(
             "Briefing list", "Your day as a list: weather and plans.",
@@ -693,7 +693,7 @@ internal object StarterDesigns {
              {"type":"column","show":{"minHeight":280},"children":[
               {"type":"spacer","size":8},
               {"type":"text","text":"Nothing coming up","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{calendar.1}"}},
-              ${eventRows(1, 4, 280)}]}]}"""),
+              ${eventRows(1, 4, 280)}]}]}""", ""","drawn":"date""""),
         ),
         Triple(
             "Month and agenda", "This month beside your next events.",

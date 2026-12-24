@@ -33,6 +33,8 @@ object DrawnArt {
         /** Faint lines and tracks. */
         val track: Int,
         val values: Map<String, String>,
+        /** The theme's accent, for rules and marks that don't carry a meaning of their own. */
+        val accent: Int = ink,
     )
 
     /**
@@ -53,11 +55,12 @@ object DrawnArt {
             sub = styler.argb(role, "#B30D2142", dark),
             track = (styler.argb(role, "#FF0D2142", dark) and 0x00FFFFFF) or (0x33 shl 24),
             values = values,
+            accent = styler.argb(com.sidequest.widgetmaker.spec.Role.Strong, "#FF6B5BD6", dark),
         ))
     }
 
     /** The names a design's "drawn" can take. */
-    val NAMES = setOf("heartRate", "sleep", "stress", "activity")
+    val NAMES = setOf("heartRate", "sleep", "stress", "activity", "date", "briefing")
 
     /** [name]'s picture, or null if there's no such drawing. Kept to about a million pixels (widget updates are limited). */
     fun draw(name: String, spec: Spec): Bitmap? {
@@ -73,6 +76,8 @@ object DrawnArt {
             "sleep" -> DrawnHealth.sleep(c, spec, pen)
             "stress" -> DrawnHealth.stress(c, spec, pen)
             "activity" -> DrawnHealth.activity(c, spec, pen)
+            "date" -> DrawnDay.date(c, spec, pen)
+            "briefing" -> DrawnDay.briefing(c, spec, pen)
         }
         return out
     }
@@ -303,6 +308,19 @@ object DrawnArt {
         }
 
         fun capHalf(size: Float, bold: Boolean) = capHeight(size, bold) / 2
+
+        /** A line of text at [size]: from the top of its tallest letter to the bottom of its lowest. */
+        fun lineHeight(size: Float) = paint(size, 0, Weight.Regular).fontMetrics.let { it.descent - it.ascent }
+        fun ascent(size: Float) = -paint(size, 0, Weight.Regular).fontMetrics.ascent
+        fun descent(size: Float) = paint(size, 0, Weight.Regular).fontMetrics.descent
+
+        /** [text], cut short with "…" so it's no wider than [max]. */
+        fun fit(text: String, max: Float, size: Float, weight: Weight): String {
+            if (width(text, size, weight) <= max) return text
+            var n = text.length
+            while (n > 1 && width(text.take(n).trimEnd() + "…", size, weight) > max) n--
+            return text.take(n).trimEnd() + "…"
+        }
 
         fun text(c: Canvas, text: String, x: Float, baseline: Float, size: Float, color: Int, weight: Weight) =
             c.drawText(text, x, baseline, paint(size, color, weight))

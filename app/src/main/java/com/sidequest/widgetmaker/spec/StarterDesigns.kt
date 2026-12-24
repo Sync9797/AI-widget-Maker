@@ -988,7 +988,7 @@ internal object StarterDesigns {
                {"type":"spacer","size":16},
                {"type":"row","tone":"pop","cornerRadius":22,"padding":11,"tap":"music:toggle","children":[{"type":"icon","name":"play","live":"{music.playIcon}","size":24,"color":"$ON_POP"}]},
                {"type":"spacer","size":16},
-               {"type":"row","padding":8,"tap":"music:next","children":[{"type":"icon","name":"next","size":22,"color":"$INK"}]}]}]}]}"""),
+               {"type":"row","padding":8,"tap":"music:next","children":[{"type":"icon","name":"next","size":22,"color":"$INK"}]}]}]}]}""", ""","drawn":"nowPlaying""""),
         ),
         Triple(
             "Music mini", "A small player. Try the Pill shape.",
@@ -1001,7 +1001,7 @@ internal object StarterDesigns {
               {"type":"row","show":{"ifSet":"{music.length}","minHeight":190},"children":[
                {"type":"timer","of":"music","size":13,"color":"$SUB"},
                {"type":"spacer","grow":true},
-               {"type":"text","text":"{music.length}","size":13,"color":"$SUB","maxLines":1}]}]}]}"""),
+               {"type":"text","text":"{music.length}","size":13,"color":"$SUB","maxLines":1}]}]}]}""", ""","drawn":"musicMini""""),
         ),
 
         // Money, news & travel
@@ -1228,7 +1228,7 @@ internal object StarterDesigns {
                ${notifyRow(3, true, "\"minHeight\":210,")},
                ${notifyRow(4, true, "\"minHeight\":260,")},
                ${notifyRow(5, true, "\"minHeight\":310,")},
-               ${notifyRow(6, true, "\"minHeight\":360,")}]}]}]}"""),
+               ${notifyRow(6, true, "\"minHeight\":360,")}]}]}]}""", ""","drawn":"notifications""""),
         ),
 
         // Side Quest

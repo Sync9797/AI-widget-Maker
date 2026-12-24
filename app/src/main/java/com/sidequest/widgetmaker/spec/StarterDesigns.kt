@@ -466,7 +466,7 @@ internal object StarterDesigns {
                {"type":"text","text":"Nothing planned","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{calendar.tomorrow}"}}]},
               ${line("car", "{traffic.commute}", "{traffic.delay}", "{\"minHeight\":250,\"ifSet\":\"{traffic.commute}\"}")},
               ${line("steps", "{health.stepsLeft.text}", "", "{\"minHeight\":290,\"ifSet\":\"{health.stepsLeft.text}\"}")},
-              ${line("bolt", "Charge {health.charge}", "{health.charge.label}", "{\"minHeight\":330,\"ifSet\":\"{health.charge}\"}")}]}]}"""),
+              ${line("bolt", "Charge {health.charge}", "{health.charge.label}", "{\"minHeight\":330,\"ifSet\":\"{health.charge}\"}")}]}]}""", ""","drawn":"briefing""""),
         ),
         Triple(
             "Briefing list", "Your day as a list: weather and plans.",
@@ -693,7 +693,7 @@ internal object StarterDesigns {
              {"type":"column","show":{"minHeight":280},"children":[
               {"type":"spacer","size":8},
               {"type":"text","text":"Nothing coming up","size":15,"color":"$SUB","maxLines":1,"show":{"ifEmpty":"{calendar.1}"}},
-              ${eventRows(1, 4, 280)}]}]}"""),
+              ${eventRows(1, 4, 280)}]}]}""", ""","drawn":"date""""),
         ),
         Triple(
             "Month and agenda", "This month beside your next events.",
@@ -775,7 +775,7 @@ internal object StarterDesigns {
                 {"type":"text","text":"  Slept {health.sleep}","size":15,"color":"$INK","weight":"medium","grow":true,"maxLines":1},
                 {"type":"text","text":"Deep {health.sleep.deep}","size":13,"color":"$SUB","maxLines":1,"show":{"minWidth":250}}]},
                {"type":"spacer","size":8},
-               {"type":"sleep","height":12}""")}]}]}"""),
+               {"type":"sleep","height":12}""")}]}]}""", ""","drawn":"activity""""),
         ),
         Triple(
             "Sleep", "Last night's sleep and its stages.",
@@ -804,31 +804,11 @@ internal object StarterDesigns {
                 ${gapped((7 downTo 1).map { n -> """{"type":"column","align":"center","children":[{"type":"progress","value":"{health.sleep.n$n.pct}","vertical":true,"height":56,"color":"${if (n == 1) POP else STRONG}","trackColor":"$TILE","tone":"${if (n == 1) "pop" else "strong"}"},{"type":"text","text":"{health.sleep.n$n.day}","size":13,"color":"$SUB","maxLines":1}]}""" }, 6)}]}]}]},
              {"type":"column","show":{"minHeight":260},"children":[
               {"type":"spacer","size":16},
-              ${stats(stat("{health.hrv}", "HRV"), stat("{health.restingHeart}", "resting"), stat("{health.sleep.avg}", "average", ""","show":{"minWidth":250}"""))}]}]}"""),
+              ${stats(stat("{health.hrv}", "HRV"), stat("{health.restingHeart}", "resting"), stat("{health.sleep.avg}", "average", ""","show":{"minWidth":250}"""))}]}]}""", ""","drawn":"sleep""""),
         ),
         Triple(
             "Heart rate", "Your heart rate now and through the day.",
             card("Heart rate", 20, """
-            {"type":"column","tap":"health","children":[
-             ${label("heart", "Heart rate", """{"type":"text","text":"{health.heartMin}–{health.heartMax}","size":15,"color":"$SUB","maxLines":1,"show":{"minWidth":200}}""")},
-             {"type":"spacer","size":4,"show":{"minHeight":130}},
-             {"type":"row","verticalAlign":"bottom","children":[
-              {"type":"text","text":"{health.heart.last}","size":34,"color":"$INK","weight":"bold","maxLines":1},
-              {"type":"text","text":" bpm","size":15,"color":"$SUB","maxLines":1,"grow":true}]},
-             {"type":"column","grow":true,"show":{"minHeight":150},"children":[
-              {"type":"spacer","size":8},
-              {"type":"chart","series":"{health.heart.series}","height":60,"color":"$STRONG","grow":true},
-              {"type":"row","children":[
-               {"type":"text","text":"{health.heart.start}","size":13,"color":"$SUB","grow":true,"maxLines":1},
-               {"type":"text","text":"{health.heart.mid}","size":13,"color":"$SUB","grow":true,"align":"center","maxLines":1,"show":{"minWidth":250}},
-               {"type":"text","text":"{health.heart.end}","size":13,"color":"$SUB","maxLines":1}]}]},
-             {"type":"column","show":{"minHeight":260},"children":[
-              {"type":"spacer","size":16},
-              ${stats(stat("{health.restingHeart}", "resting"), stat("{health.hrv}", "HRV"))}]}]}"""),
-        ),
-        Triple(
-            "Heart rate (drawn)", "Heart rate, drawn like Claude's widgets.",
-            card("Heart rate (drawn)", 20, """
             {"type":"column","tap":"health","children":[
              ${label("heart", "Heart rate", """{"type":"text","text":"{health.heartMin}–{health.heartMax}","size":15,"color":"$SUB","maxLines":1,"show":{"minWidth":200}}""")},
              {"type":"spacer","size":4,"show":{"minHeight":130}},
@@ -951,7 +931,7 @@ internal object StarterDesigns {
                {"type":"text","text":"{noop.stress.end}","size":13,"color":"$SUB","maxLines":1}]}]},
              {"type":"column","show":{"minHeight":250},"children":[
               {"type":"spacer","size":16},
-              ${stats(stat("{noop.stress.peak}", "peak"), stat("{noop.stress.avg}", "average"))}]}]}"""),
+              ${stats(stat("{noop.stress.peak}", "peak"), stat("{noop.stress.avg}", "average"))}]}]}""", ""","drawn":"stress""""),
         ),
         Triple(
             "Coach brief", "not-NOOP's daily Coach brief to read.",

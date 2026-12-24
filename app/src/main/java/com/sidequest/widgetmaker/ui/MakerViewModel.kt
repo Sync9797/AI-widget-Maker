@@ -62,7 +62,7 @@ data class MakerState(
     val message: String? = null,
     val saved: List<SavedDesign> = emptyList(),
     val hasApiKey: Boolean = false,
-    val theme: WidgetTheme = WidgetTheme.glass,
+    val theme: WidgetTheme = WidgetTheme.expressive,
     val sources: FeedSettings = FeedSettings(),
     val snapshot: FeedSnapshot = FeedSnapshot(),
     val sourcesBusy: Boolean = false,

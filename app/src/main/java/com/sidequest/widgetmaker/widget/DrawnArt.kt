@@ -39,6 +39,10 @@ object DrawnArt {
         val picture: (String) -> Bitmap? = { null },
         /** One of the app's icons by name ("calendar"), white on clear, to be tinted when drawn; null if there's none. */
         val icon: (String) -> Bitmap? = { null },
+        /** The album art of what's playing, if any. */
+        val art: () -> Bitmap? = { null },
+        /** An installed app's icon by package name, if it's there. */
+        val appIcon: (String) -> Bitmap? = { null },
     ) {
         /** Tap areas the drawing asks for, in dp from the panel's top left, each with its tap ("{calendar.1.link}"). */
         val taps = mutableListOf<Tap>()
@@ -76,6 +80,8 @@ object DrawnArt {
             accent = styler.argb(com.sidequest.widgetmaker.spec.Role.Strong, "#FF6B5BD6", dark),
             picture = { mc -> stillOf(context, mc) },
             icon = { name -> iconOf(context, name) },
+            art = { if (name in MEDIA) com.sidequest.widgetmaker.music.Music.art(context) else null },
+            appIcon = { pkg -> AppIcons.bitmap(context, pkg, (40 * res.displayMetrics.density).roundToInt()) },
         )
         return draw(name, spec)?.let { Drawn(it, spec.taps.toList()) }
     }
@@ -95,7 +101,13 @@ object DrawnArt {
         "month" to "this month's grid with today marked and event days dotted (two months when wide)",
         "briefingList" to "a greeting over the day as icon rows: weather, next event, drive, charge, steps",
         "smartStack" to "the one thing that matters now: an event about to start, else the weather (music keeps its own layout)",
+        "nowPlaying" to "what's playing: the cover, title and artist, progress, and previous / play-pause / next",
+        "musicMini" to "a compact player: a small cover, title and artist, and the three controls",
+        "notifications" to "missed messages as rows of app icon, who and what; a big smile when there are none",
     )
+
+    /** Drawings that show the album art. */
+    private val MEDIA = setOf("nowPlaying", "musicMini")
 
     /** The first frame of a Meteocons picture, kept once loaded (they're small, and the same few come up again). */
     private val icons = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
@@ -145,6 +157,9 @@ object DrawnArt {
             "month" -> DrawnCalendar.monthOnly(c, spec, pen)
             "briefingList" -> DrawnBriefs.briefingList(c, spec, pen)
             "smartStack" -> DrawnBriefs.smartStack(c, spec, pen)
+            "nowPlaying" -> DrawnMedia.nowPlaying(c, spec, pen)
+            "musicMini" -> DrawnMedia.nowPlaying(c, spec, pen, mini = true)
+            "notifications" -> DrawnMedia.notifications(c, spec, pen)
         }
         return out
     }

@@ -23,7 +23,7 @@ class DrawnTapsTest {
 
     @Test
     fun tapAreasStayInsideTheWidget() {
-        listOf("upcoming", "monthAgenda", "date", "briefing", "briefingList", "smartStack").forEach { name ->
+        listOf("upcoming", "monthAgenda", "date", "briefing", "briefingList", "smartStack", "nowPlaying", "musicMini", "notifications").forEach { name ->
             listOf(170 to 80, 170 to 170, 170 to 340, 350 to 170, 350 to 350).forEach { (w, h) ->
                 val s = spec(w, h)
                 DrawnArt.draw(name, s)
@@ -40,5 +40,19 @@ class DrawnTapsTest {
         org.junit.Assert.assertNull(DrawnArt.draw("smartStack", playing))
         val soon = DrawnArt.Spec(200, 200, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000, mapOf("music.playing" to "yes", "calendar.soon" to "yes", "calendar.1" to "Dentist"))
         org.junit.Assert.assertNotNull(DrawnArt.draw("smartStack", soon))
+    }
+
+    @Test
+    fun musicControlsAreTheirOwnTapAreasAtEverySize() {
+        listOf("nowPlaying", "musicMini").forEach { name ->
+            listOf(170 to 80, 260 to 80, 170 to 170, 170 to 340, 350 to 170, 350 to 350).forEach { (w, h) ->
+                val s = DrawnArt.Spec(w, h, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000, mapOf("music.title" to "Song", "music.playing" to "yes"))
+                DrawnArt.draw(name, s)
+                val taps = s.taps.map { it.tap }
+                assertTrue("$name ${w}x$h $taps", taps.containsAll(listOf("music:prev", "music:toggle", "music:next")))
+                val areas = s.taps.map { it.area }
+                areas.forEachIndexed { i, a -> areas.drop(i + 1).forEach { b -> assertTrue("$name ${w}x$h overlap", !android.graphics.RectF.intersects(a, b)) } }
+            }
+        }
     }
 }

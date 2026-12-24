@@ -1,0 +1,271 @@
+package com.sidequest.widgetmaker.widget
+
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
+import android.graphics.Shader
+import com.sidequest.widgetmaker.widget.DrawnArt.Pen
+import com.sidequest.widgetmaker.widget.DrawnArt.Spec
+import com.sidequest.widgetmaker.widget.DrawnArt.Weight
+import com.sidequest.widgetmaker.widget.DrawnArt.v
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Drawn "Now playing", "Music mini" and "Missed notifications" (see [DrawnArt]). The players are the cover (or a soft
+ * square with a note), the title bold over the artist, a thin progress line, and previous / play-pause / next with
+ * the middle one a filled disc of the accent; each control is its own tap area and acts at once. Notifications are
+ * rows of the app's icon beside who and what, each opening its message; with none, a big smile.
+ */
+internal object DrawnMedia {
+    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    private fun tinted(c: Canvas, bmp: Bitmap?, color: Int, cx: Float, cy: Float, size: Float) {
+        bmp ?: return
+        c.drawBitmap(bmp, null, RectF(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+        })
+    }
+
+    /** Black or white, whichever reads on [color]. */
+    private fun on(color: Int): Int {
+        val r = (color shr 16 and 0xFF) / 255f
+        val g = (color shr 8 and 0xFF) / 255f
+        val b = (color and 0xFF) / 255f
+        return if (0.299f * r + 0.587f * g + 0.114f * b > 0.6f) 0xFF111114.toInt() else 0xFFFFFFFF.toInt()
+    }
+
+    /** [bmp] cropped to a square and rounded by [radius] into [box]. */
+    private fun rounded(c: Canvas, bmp: Bitmap, box: RectF, radius: Float) {
+        val side = min(bmp.width, bmp.height).toFloat()
+        val scale = box.width() / side
+        val m = Matrix().apply {
+            setTranslate(-(bmp.width - side) / 2, -(bmp.height - side) / 2)
+            postScale(scale, scale)
+            postTranslate(box.left, box.top)
+        }
+        c.drawRoundRect(box, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
+        })
+    }
+
+    // ---- Music ----
+
+    /** The cover in [box], or a soft square of the accent with a note when there's none. */
+    private fun cover(c: Canvas, s: Spec, box: RectF) {
+        val radius = min(16f, box.width() * 0.22f)
+        val art = s.art()
+        if (art != null) { rounded(c, art, box, radius); return }
+        c.drawRoundRect(box, radius, radius, fill(DrawnArt.withAlpha(s.accent, 0x2E)))
+        tinted(c, s.icon("music"), s.accent, box.centerX(), box.centerY(), box.width() * 0.42f)
+    }
+
+    /**
+     * Previous, play/pause and next centered on [cx] at [cy], the middle a disc of [disc] across. Each gets a tap area
+     * at least 44 across. Returns the row's width.
+     */
+    private fun controls(c: Canvas, s: Spec, cx: Float, cy: Float, disc: Float): Float {
+        val side = disc * 0.5f
+        val gap = max(disc * 0.95f, 40f)
+        val playing = s.v("music.playing") != null
+        c.drawCircle(cx, cy, disc / 2, fill(s.accent))
+        tinted(c, s.icon(if (playing) "pause" else "play"), on(s.accent), cx, cy, disc * 0.48f)
+        tinted(c, s.icon("previous"), s.ink, cx - gap, cy, side)
+        tinted(c, s.icon("next"), s.ink, cx + gap, cy, side)
+        val hit = max(44f, disc) / 2
+        s.tap(RectF(cx - hit, cy - hit, cx + hit, cy + hit), "music:toggle")
+        val sideHit = min(22f, gap - hit)
+        s.tap(RectF(cx - gap - sideHit, cy - 22, cx - gap + sideHit, cy + 22), "music:prev")
+        s.tap(RectF(cx + gap - sideHit, cy - 22, cx + gap + sideHit, cy + 22), "music:next")
+        return gap * 2 + side
+    }
+
+    /** The progress line from [left] to [right] at [y], with the times under it when [times]. Returns its height. */
+    private fun progress(c: Canvas, s: Spec, pen: Pen, left: Float, right: Float, y: Float, times: Boolean): Float {
+        val pct = (s.v("music.progress")?.toFloatOrNull() ?: return 0f) / 100f
+        val track = 4f
+        c.drawRoundRect(left, y - track / 2, right, y + track / 2, 2f, 2f, fill(s.track))
+        val x = left + (right - left) * pct.coerceIn(0f, 1f)
+        c.drawRoundRect(left, y - track / 2, max(left + track, x), y + track / 2, 2f, 2f, fill(s.accent))
+        c.drawCircle(x, y, 5f, fill(s.accent))
+        if (!times) return 8f
+        val base = y + 8 + pen.ascent(13f)
+        s.v("music.elapsed")?.let { pen.text(c, it, left, base, 13f, s.sub, Weight.Regular) }
+        s.v("music.length")?.let { pen.textEnd(c, it, right, base, 13f, s.sub, Weight.Regular) }
+        return 8 + pen.lineHeight(13f)
+    }
+
+    /** The title bold over the artist from ([x], [top]) within [width]; centered on [x] when [center]. Returns the bottom. */
+    private fun titles(c: Canvas, s: Spec, pen: Pen, x: Float, top: Float, width: Float, title: Float, center: Boolean = false): Float {
+        val name = s.v("music.title") ?: "Nothing playing"
+        var y = top + pen.lineHeight(title)
+        val t = pen.fit(name, width, title, Weight.Bold)
+        if (center) pen.textCenter(c, t, x, y - pen.descent(title), title, s.ink, Weight.Bold) else pen.text(c, t, x, y - pen.descent(title), title, s.ink, Weight.Bold)
+        val sub = title - 2
+        val artist = s.v("music.artist") ?: s.v("music.app")
+        artist?.let {
+            y += 2 + pen.lineHeight(sub)
+            val a = pen.fit(it, width, sub, Weight.Regular)
+            if (center) pen.textCenter(c, a, x, y - pen.descent(sub), sub, s.sub, Weight.Regular) else pen.text(c, a, x, y - pen.descent(sub), sub, s.sub, Weight.Regular)
+        }
+        return y
+    }
+
+    fun nowPlaying(c: Canvas, s: Spec, pen: Pen, mini: Boolean = false) {
+        val w = s.wDp.toFloat()
+        val h = s.hDp.toFloat()
+        val p = if (w < 150 || h < 130) 16f else 20f
+        when {
+            h < 130 -> {
+                // One strip: the cover, the titles, the controls at the end (under the titles when narrow).
+                if (w >= 230) {
+                    val art = min(h - 2 * p, 48f)
+                    cover(c, s, RectF(p, h / 2 - art / 2, p + art, h / 2 + art / 2))
+                    val disc = 40f
+                    val cw = max(disc * 0.95f, 40f) * 2 + disc * 0.5f
+                    val ctrlX = w - p - cw / 2
+                    controls(c, s, ctrlX, h / 2, disc)
+                    val tx = p + art + 12
+                    val tw = ctrlX - cw / 2 - 8 - tx
+                    val th = pen.lineHeight(15f) + 2 + pen.lineHeight(13f)
+                    titles(c, s, pen, tx, h / 2 - th / 2, tw, 15f)
+                } else {
+                    // Narrow: the title alone over the controls (the artist would run into them).
+                    val name = pen.fit(s.v("music.title") ?: "Nothing playing", w - 2 * p, 15f, Weight.Bold)
+                    pen.textCenter(c, name, w / 2, p + pen.capHeight(15f, true), 15f, s.ink, Weight.Bold)
+                    controls(c, s, w / 2, h - 28, 32f)
+                }
+            }
+            w >= 300 && h < 280 -> {
+                // Wide: a big cover on the left, the titles, progress and controls beside it.
+                val art = h - 2 * p
+                cover(c, s, RectF(p, p, p + art, p + art))
+                val left = p + art + 16
+                val right = w - p
+                val bottom = titles(c, s, pen, left, p - 2, right - left, if (mini) 15f else 17f)
+                val disc = if (h >= 170) 48f else 40f
+                val cy = h - p - disc / 2
+                controls(c, s, (left + right) / 2, cy, disc)
+                val mid = (bottom + cy - disc / 2) / 2
+                if (cy - disc / 2 - bottom > 20) progress(c, s, pen, left, right, mid, times = false)
+            }
+            else -> {
+                // Square and tall: the cover on top (as big as fits when tall), then the titles, progress, controls.
+                val disc = if (w >= 230) 52f else 44f
+                val cy = h - p - disc / 2
+                val titleSize = if (w >= 230) 17f else 15f
+                val textH = pen.lineHeight(titleSize) + 2 + pen.lineHeight(titleSize - 2)
+                val tall = h >= 300
+                val progH = if (tall) 8 + pen.lineHeight(13f) + 16 else 14f
+                val coverMax = cy - disc / 2 - 12 - progH - textH - 12 - p
+                val art = if (!tall) min(56f, coverMax) else min(if (mini) 120f else w - 2 * p, coverMax)
+                if (art >= 36) {
+                    val left = if (tall) (w - art) / 2 else p
+                    cover(c, s, RectF(left, p, left + art, p + art))
+                }
+                val top = if (art >= 36) p + art + 12 else p
+                val bottom = titles(c, s, pen, p, top, w - 2 * p, titleSize)
+                if (cy - disc / 2 - bottom > 18) progress(c, s, pen, p, w - p, bottom + 14, times = tall)
+                controls(c, s, w / 2, cy, disc)
+            }
+        }
+    }
+
+    // ---- Notifications ----
+
+    private data class Note(val n: Int, val who: String, val text: String?, val ago: String?, val pkg: String?, val initial: String?, val open: String?)
+
+    private fun notes(s: Spec) = (1..6).mapNotNull { n ->
+        s.v("notify.$n.who")?.let { Note(n, it, s.v("notify.$n.text"), s.v("notify.$n.ago"), s.v("notify.$n.package"), s.v("notify.$n.initial"), s.v("notify.$n.open")) }
+    }
+
+    /** The app's icon in a circle of [d], or its initial on a soft disc. */
+    private fun appMark(c: Canvas, s: Spec, pen: Pen, note: Note, cx: Float, cy: Float, d: Float) {
+        val icon = note.pkg?.let { s.appIcon(it) }
+        if (icon != null) {
+            c.drawBitmap(icon, null, RectF(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            return
+        }
+        c.drawCircle(cx, cy, d / 2, fill(DrawnArt.withAlpha(s.accent, 0x2E)))
+        pen.textCenter(c, (note.initial ?: note.who.take(1)).uppercase(), cx, cy + pen.capHalf(15f, true), 15f, s.accent, Weight.Bold)
+    }
+
+    fun notifications(c: Canvas, s: Spec, pen: Pen) {
+        val w = s.wDp.toFloat()
+        val h = s.hDp.toFloat()
+        val p = if (w < 150 || h < 130) 16f else 20f
+        val list = notes(s)
+        if (list.isEmpty()) {
+            // Nothing missed: a big smile, calm.
+            if (h < 130) {
+                val d = 34f
+                tinted(c, s.icon("smile"), s.accent, p + d / 2, h / 2, d)
+                pen.text(c, pen.fit(s.v("notify.phrase") ?: "All good", w - 2 * p - d - 12, 17f, Weight.Bold), p + d + 12, h / 2 + pen.capHalf(17f, true), 17f, s.ink, Weight.Bold)
+                return
+            }
+            val labelBase = p + pen.capHeight(15f, false)
+            pen.text(c, "Notifications", p, labelBase, 15f, s.sub, Weight.Medium)
+            val textBase = h - p - pen.descent(15f)
+            val d = min(if (h >= 170) 72f else 48f, textBase - labelBase - 40)
+            val cy = (labelBase + textBase - pen.lineHeight(15f)) / 2
+            c.drawCircle(w / 2, cy, d * 0.72f, fill(DrawnArt.withAlpha(s.accent, 0x24)))
+            tinted(c, s.icon("smile"), s.accent, w / 2, cy, d)
+            pen.textCenter(c, pen.fit(s.v("notify.empty") ?: s.v("notify.phrase") ?: "Nothing new", w - 2 * p, 15f, Weight.Medium), w / 2, textBase, 15f, s.ink, Weight.Medium)
+            return
+        }
+        val count = s.v("notify.count")
+        if (h < 130) {
+            // One strip: the latest, with the count at the end.
+            val first = list.first()
+            val d = 30f
+            appMark(c, s, pen, first, p + d / 2, h / 2, d)
+            val chip = count?.let { pen.width(it, 13f, Weight.Bold) + 16 } ?: 0f
+            if (count != null) {
+                val r = RectF(w - p - chip, h / 2 - 12, w - p, h / 2 + 12)
+                c.drawRoundRect(r, 12f, 12f, fill(s.accent))
+                pen.textCenter(c, count, r.centerX(), h / 2 + pen.capHalf(13f, true), 13f, on(s.accent), Weight.Bold)
+            }
+            val tx = p + d + 10
+            val tw = w - p - chip - 8 - tx
+            pen.text(c, pen.fit(first.who, tw, 15f, Weight.Bold), tx, h / 2 - 2, 15f, s.ink, Weight.Bold)
+            first.text?.let { pen.text(c, pen.fit(it, tw, 13f, Weight.Regular), tx, h / 2 + 2 + pen.ascent(13f), 13f, s.sub, Weight.Regular) }
+            s.tap(RectF(0f, 0f, w, h), first.open)
+            return
+        }
+        // A header: the count big on narrow sizes, beside the label when wide.
+        val labelBase = p + pen.capHeight(15f, false)
+        pen.text(c, "Missed", p, labelBase, 15f, s.sub, Weight.Medium)
+        var y = labelBase
+        val wide = w >= 250
+        val new = s.v("notify.new") ?: count?.let { "$it new" }
+        if (new != null) {
+            if (wide) pen.textEnd(c, new, w - p, labelBase, 15f, s.accent, Weight.Bold)
+            else {
+                y += 6 + pen.lineHeight(28f)
+                pen.text(c, pen.fit(new, w - 2 * p, 28f, Weight.Bold), p, y - pen.descent(28f), 28f, s.ink, Weight.Bold)
+            }
+        }
+        y += 16
+        val d = 32f
+        val rowH = max(d, pen.lineHeight(15f) + 2 + pen.lineHeight(13f))
+        val gap = 12f
+        for (note in list) {
+            if (y + rowH > h - p + 2) break
+            val cy = y + rowH / 2
+            appMark(c, s, pen, note, p + d / 2, cy, d)
+            val tx = p + d + 12
+            val agoW = if (wide && note.ago != null) pen.width(note.ago, 13f, Weight.Regular) + 8 else 0f
+            val tw = w - p - agoW - tx
+            pen.text(c, pen.fit(note.who, tw, 15f, Weight.Bold), tx, cy - 1, 15f, s.ink, Weight.Bold)
+            note.text?.let { pen.text(c, pen.fit(it, w - p - tx, 13f, Weight.Regular), tx, cy + 3 + pen.ascent(13f), 13f, s.sub, Weight.Regular) }
+            if (agoW > 0) pen.textEnd(c, note.ago!!, w - p, cy - 1, 13f, s.sub, Weight.Regular)
+            s.tap(RectF(p - 4, y - 4, w - p + 4, y + rowH + 4), note.open)
+            y += rowH + gap
+        }
+    }
+}

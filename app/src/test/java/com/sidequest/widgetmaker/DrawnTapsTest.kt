@@ -23,7 +23,7 @@ class DrawnTapsTest {
 
     @Test
     fun tapAreasStayInsideTheWidget() {
-        listOf("upcoming", "monthAgenda", "date", "briefing").forEach { name ->
+        listOf("upcoming", "monthAgenda", "date", "briefing", "briefingList", "smartStack").forEach { name ->
             listOf(170 to 80, 170 to 170, 170 to 340, 350 to 170, 350 to 350).forEach { (w, h) ->
                 val s = spec(w, h)
                 DrawnArt.draw(name, s)
@@ -32,5 +32,13 @@ class DrawnTapsTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun smartStackLeavesMusicToItsOwnLayout() {
+        val playing = DrawnArt.Spec(200, 200, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000, mapOf("music.playing" to "yes", "music.title" to "Song"))
+        org.junit.Assert.assertNull(DrawnArt.draw("smartStack", playing))
+        val soon = DrawnArt.Spec(200, 200, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000, mapOf("music.playing" to "yes", "calendar.soon" to "yes", "calendar.1" to "Dentist"))
+        org.junit.Assert.assertNotNull(DrawnArt.draw("smartStack", soon))
     }
 }

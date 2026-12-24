@@ -37,6 +37,8 @@ object DrawnArt {
         val accent: Int = ink,
         /** A full-color weather picture by its Meteocons name ("clear_day"), as a still; null if there's none. */
         val picture: (String) -> Bitmap? = { null },
+        /** One of the app's icons by name ("calendar"), white on clear, to be tinted when drawn; null if there's none. */
+        val icon: (String) -> Bitmap? = { null },
     ) {
         /** Tap areas the drawing asks for, in dp from the panel's top left, each with its tap ("{calendar.1.link}"). */
         val taps = mutableListOf<Tap>()
@@ -73,6 +75,7 @@ object DrawnArt {
             values = values,
             accent = styler.argb(com.sidequest.widgetmaker.spec.Role.Strong, "#FF6B5BD6", dark),
             picture = { mc -> stillOf(context, mc) },
+            icon = { name -> iconOf(context, name) },
         )
         return draw(name, spec)?.let { Drawn(it, spec.taps.toList()) }
     }
@@ -90,9 +93,26 @@ object DrawnArt {
         "upcoming" to "the next event big with its time, then the events after it, and a + to add one",
         "monthAgenda" to "this month's grid beside the next events (a big date on small sizes)",
         "month" to "this month's grid with today marked and event days dotted (two months when wide)",
+        "briefingList" to "a greeting over the day as icon rows: weather, next event, drive, charge, steps",
+        "smartStack" to "the one thing that matters now: an event about to start, else the weather (music keeps its own layout)",
     )
 
     /** The first frame of a Meteocons picture, kept once loaded (they're small, and the same few come up again). */
+    private val icons = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
+
+    /** The app's icon [name] (icon_<name>) drawn white at 64 px, cached; null if there's none. */
+    internal fun iconOf(context: android.content.Context, name: String): Bitmap? = icons[name] ?: run {
+        val id = context.resources.getIdentifier("icon_$name", "drawable", context.packageName)
+        if (id == 0) return null
+        val d = androidx.core.content.ContextCompat.getDrawable(context, id) ?: return null
+        val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, 64, 64)
+        d.setTint(0xFFFFFFFF.toInt())
+        d.draw(Canvas(bmp))
+        icons[name] = bmp
+        bmp
+    }
+
     private val stills = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
 
     private fun stillOf(context: android.content.Context, mc: String): Bitmap? = stills[mc] ?: run {
@@ -104,6 +124,7 @@ object DrawnArt {
     /** [name]'s picture, or null if there's no such drawing. Kept to about a million pixels (widget updates are limited). */
     fun draw(name: String, spec: Spec): Bitmap? {
         if (name !in NAMES) return null
+        if (name == "smartStack" && !DrawnBriefs.drawsSmartStack(spec)) return null
         val scale = min(spec.density, kotlin.math.sqrt(1_200_000f / max(1, spec.wDp * spec.hDp)))
         val out = Bitmap.createBitmap((spec.wDp * scale).roundToInt().coerceAtLeast(8), (spec.hDp * scale).roundToInt().coerceAtLeast(8), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
@@ -122,6 +143,8 @@ object DrawnArt {
             "upcoming" -> DrawnCalendar.upcoming(c, spec, pen)
             "monthAgenda" -> DrawnCalendar.monthAgenda(c, spec, pen)
             "month" -> DrawnCalendar.monthOnly(c, spec, pen)
+            "briefingList" -> DrawnBriefs.briefingList(c, spec, pen)
+            "smartStack" -> DrawnBriefs.smartStack(c, spec, pen)
         }
         return out
     }

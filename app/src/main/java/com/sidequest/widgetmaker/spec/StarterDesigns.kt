@@ -1014,7 +1014,7 @@ internal object StarterDesigns {
              {"type":"text","text":"{crypto.BTC.price}","size":34,"color":"$INK","weight":"bold","maxLines":1},
              {"type":"column","show":{"minHeight":180},"children":[
               {"type":"spacer","size":4},
-              ${coin("ETH", 0)},${coin("SOL", 230)},${coin("XRP", 280)}]}]}"""),
+              ${coin("ETH", 0)},${coin("SOL", 230)},${coin("XRP", 280)}]}]}""", ""","drawn":"crypto""""),
         ),
         Triple(
             "Commute", "Your drive time with traffic and delay.",
@@ -1031,7 +1031,7 @@ internal object StarterDesigns {
              {"type":"column","show":{"minHeight":250},"children":[
               ${line("weather", "{weather.temp} · {weather.condition}", "")},
               {"type":"spacer","size":16},
-              ${hours()}]}]}"""),
+              ${hours()}]}]}""", ""","drawn":"commute""""),
         ),
         Triple(
             "Local news", "Top headlines for your town.",
@@ -1049,7 +1049,7 @@ internal object StarterDesigns {
                {"type":"text","text":"{news.1.source}","size":13,"color":"$STRONG","weight":"medium","maxLines":1,"show":{"minHeight":120}}]},
               {"type":"spacer","size":20,"show":{"minWidth":250,"maxHeight":279}},
               {"type":"column","grow":true,"show":{"minWidth":250,"maxHeight":279},"children":[${newsRow(2, first = true)}]}]},
-             {"type":"column","show":{"minHeight":280},"children":[${listOf(2 to 280, 3 to 280, 4 to 340, 5 to 400).joinToString(",") { (n, h) -> """{"type":"column","show":{"minHeight":$h},"children":[${newsRow(n)}]}""" }}]}]}"""),
+             {"type":"column","show":{"minHeight":280},"children":[${listOf(2 to 280, 3 to 280, 4 to 340, 5 to 400).joinToString(",") { (n, h) -> """{"type":"column","show":{"minHeight":$h},"children":[${newsRow(n)}]}""" }}]}]}""", ""","drawn":"news""""),
         ),
         Triple(
             "Nearby events", "Concerts, games and shows near you.",
@@ -1063,7 +1063,7 @@ internal object StarterDesigns {
               {"type":"spacer","size":4},
               {"type":"text","text":"{events.1.when}","size":15,"color":"$STRONG","weight":"medium","tone":"strong","maxLines":1},
               {"type":"text","text":"{events.1.venue}","size":15,"color":"$SUB","maxLines":1,"show":{"minHeight":180}}]},
-             {"type":"column","show":{"minHeight":230},"children":[${event(2, 0)},${event(3, 280)},${event(4, 340)}]}]}"""),
+             {"type":"column","show":{"minHeight":230},"children":[${event(2, 0)},${event(3, 280)},${event(4, 340)}]}]}""", ""","drawn":"events""""),
         ),
         Triple(
             "Nearby traffic", "A live traffic map around your home.",

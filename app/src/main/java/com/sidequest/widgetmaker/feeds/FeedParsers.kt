@@ -42,7 +42,8 @@ object FeedParsers {
             "weather.feelsLike" to degrees(current["apparent_temperature"].double()),
             "weather.high" to degrees(daily["temperature_2m_max"].first()),
             "weather.low" to degrees(daily["temperature_2m_min"].first()),
-            "weather.rain" to (daily["precipitation_probability_max"].first()?.roundToInt()?.let { "$it%" } ?: "--"),
+            // The chance of rain from now on (the next 12 hours), not the day's highest, which counts hours gone by.
+            "weather.rain" to (rainAhead(root) ?: daily["precipitation_probability_max"].first())?.roundToInt()?.let { "$it%" }.orEmpty().ifEmpty { "--" },
             "weather.wind" to (current["wind_speed_10m"].double()?.roundToInt()?.let { "$it $unit" } ?: "--"),
             "weather.condition" to condition(code),
             "weather.icon" to weatherIcon(code, isDay),
@@ -55,6 +56,10 @@ object FeedParsers {
             "weather.place" to place.name.substringBefore(","),
         )
     }
+
+    /** The highest chance of rain over the hourly forecast (now and the next 12 hours); null without one. */
+    private fun rainAhead(root: kotlinx.serialization.json.JsonObject): Double? =
+        (root["hourly"].obj()["precipitation_probability"] as? JsonArray)?.mapNotNull { it.double() }?.maxOrNull()
 
     /** A local time like "2026-11-14T06:58" at [offsetSeconds] from UTC, as epoch milliseconds ("" if unknown). */
     private fun instant(local: String?, offsetSeconds: Int?): String {
@@ -257,6 +262,25 @@ object FeedParsers {
         return out
     }
 
+    /**
+     * A coin's past week from CoinGecko's market_chart (daily): crypto.SYMBOL.days, the last 7 daily prices oldest
+     * first for a chart (whole numbers, as charts take them: each price as parts in 10,000 of the week's highest, so
+     * a $0.82 coin keeps its shape), and crypto.SYMBOL.week, the change over the week ("+5.1%").
+     */
+    fun cryptoHistory(body: String, symbol: String): Map<String, String> {
+        val prices = (json.parseToJsonElement(body).obj()["prices"] as? JsonArray)
+            ?.mapNotNull { point -> (point as? JsonArray)?.at(1) }
+            ?: return emptyMap()
+        // The last point is now; the ones before are the past days' closes.
+        val days = prices.takeLast(7)
+        if (days.size < 2) return emptyMap()
+        val first = prices[maxOf(0, prices.size - 8)]
+        return mapOf(
+            "crypto.$symbol.days" to days.max().let { top -> days.joinToString(",") { if (top > 0) (it / top * 10_000).roundToInt().toString() else "0" } },
+            "crypto.$symbol.week" to (if (first > 0) signed((days.last() - first) / first * 100) + "%" else "--"),
+        )
+    }
+
     fun money(value: Double, currency: String): String {
         val pattern = when {
             value >= 1000 -> "#,##0"
@@ -308,6 +332,12 @@ object FeedParsers {
      * Every place in a Photon (OpenStreetMap) search answer, as one-line addresses: "12 Elm St, Lynchburg, VA 24501"
      * (house number and street, or the place's name, then town, state and postcode).
      */
+    /** The town in a Photon reverse lookup ("Lynchburg"); null if it names none. */
+    fun photonTown(body: String): String? {
+        val p = ((json.parseToJsonElement(body).obj()["features"] as? JsonArray)?.firstOrNull() ?: return null).obj()["properties"].obj()
+        return p["city"].str() ?: p["town"].str() ?: p["village"].str() ?: p["county"].str() ?: p["name"].str()
+    }
+
     fun photonPlaces(body: String): List<Place> =
         ((json.parseToJsonElement(body).obj()["features"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { f ->
             val coords = f.obj()["geometry"].obj()["coordinates"] as? JsonArray ?: return@mapNotNull null

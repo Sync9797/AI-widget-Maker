@@ -107,6 +107,7 @@ object DrawnArt {
         "crypto" to "Bitcoin's price big with its change, then other coins as rows",
         "commute" to "the drive time big, a lane colored by traffic, then the next event and the weather when tall",
         "news" to "the lead local headline big, then more headlines as rows",
+        "quote" to "the hour's Reformed quote ({quote}) big in a speech bubble, who said it ({quote.author}) under the tail",
         "events" to "the next event nearby big with when and where, then more as rows with day tiles",
         "battery" to "the phone's battery big with a battery cell filled to it, time left, and memory, storage and heat when tall",
         "deviceRings" to "each device's battery as a ring with its icon and % inside and its name under it",
@@ -171,6 +172,7 @@ object DrawnArt {
             "commute" -> DrawnFeeds.commute(c, spec, pen)
             "news" -> DrawnFeeds.news(c, spec, pen)
             "events" -> DrawnFeeds.events(c, spec, pen)
+            "quote" -> DrawnQuote.quote(c, spec, pen)
             "battery" -> DrawnPower.battery(c, spec, pen)
             "deviceRings" -> DrawnPower.deviceRings(c, spec, pen)
             "phoneHealth" -> DrawnPower.phoneHealth(c, spec, pen)

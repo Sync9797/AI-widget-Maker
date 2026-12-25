@@ -195,6 +195,7 @@ fun SettingsContent(viewModel: MakerViewModel, state: MakerState, columns: Int, 
                     FilterChip(form.fahrenheit, { form = form.copy(fahrenheit = true) }, { Text("°F, miles") })
                     FilterChip(!form.fahrenheit, { form = form.copy(fahrenheit = false) }, { Text("°C, km") })
                 }
+                FollowLocation(form.weatherHere, WEATHER_HERE) { form = form.copy(weatherHere = it) }
             }
 
             Section("Crypto", "Prices from CoinGecko. Free, no account needed.") {
@@ -210,7 +211,7 @@ fun SettingsContent(viewModel: MakerViewModel, state: MakerState, columns: Int, 
                 Secret("TomTom key", form.tomtomKey, "") { form = form.copy(tomtomKey = it) }
                 AddressField("Home address", form.home, "123 Main St, Austin TX", form.tomtomKey, viewModel) { form = form.copy(home = it) }
                 AddressField("Work address", form.work, "500 Congress Ave, Austin TX", form.tomtomKey, viewModel) { form = form.copy(work = it) }
-                FollowLocation(form.followLocation) { form = form.copy(followLocation = it) }
+                FollowLocation(form.followLocation, TRAFFIC_HERE) { form = form.copy(followLocation = it) }
             }
 
             Section("Local news", "Headlines from Google News. Free, no account needed. Leave the topic blank for news about your town.") {
@@ -1007,12 +1008,17 @@ private fun LiquidClarityChips(onChanged: () -> Unit) {
     Text(look.about, style = MaterialTheme.typography.bodySmall)
 }
 
+private const val TRAFFIC_HERE = "At home, the drive to work; anywhere else, the drive home from where you are, with the map around you. "
+private const val WEATHER_HERE = "The weather where you are, not just in your town. "
+private const val HERE_HOW = "Your location is read only when widgets refresh (every 30 or 60 minutes is easiest on the battery), " +
+    "from the last spot your phone knows, without turning on GPS."
+
 /**
- * The switch for traffic that follows you: at home it shows the drive to work, anywhere else the drive home from
+ * The switch for traffic (or weather) that follows you: at home it shows the drive to work, anywhere else the drive home from
  * where you are. It asks for location, then for "Allow all the time" (widgets refresh while the app is closed).
  */
 @Composable
-private fun FollowLocation(on: Boolean, set: (Boolean) -> Unit) {
+private fun FollowLocation(on: Boolean, about: String, set: (Boolean) -> Unit) {
     val context = LocalContext.current
     var background by remember { mutableStateOf(com.sidequest.widgetmaker.feeds.Here.allowedInBackground(context)) }
     val askBackground = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -1028,12 +1034,7 @@ private fun FollowLocation(on: Boolean, set: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Use where I am", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                "At home, the drive to work; anywhere else, the drive home from where you are, with the map around you. " +
-                    "Your location is read only when widgets refresh (every 30 or 60 minutes is easiest on the battery), " +
-                    "from the last spot your phone knows, without turning on GPS.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(about + HERE_HOW, style = MaterialTheme.typography.bodySmall)
         }
         Switch(checked = on, onCheckedChange = { want ->
             when {

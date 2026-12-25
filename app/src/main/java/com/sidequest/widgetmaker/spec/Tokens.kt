@@ -27,8 +27,8 @@ data class Tokens(
         "greeting" to greeting(now.hour),
         "battery" to (battery?.toString() ?: "--"),
         "charging" to if (charging) "Charging" else "",
-        "quote" to Quotes.of(now.toLocalDate()).first,
-        "quote.author" to Quotes.of(now.toLocalDate()).second,
+        "quote" to Quotes.of(now).first,
+        "quote.author" to Quotes.of(now).second,
     )
 
     /**

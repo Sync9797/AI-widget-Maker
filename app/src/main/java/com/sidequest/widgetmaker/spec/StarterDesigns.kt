@@ -696,6 +696,16 @@ internal object StarterDesigns {
               ${eventRows(1, 4, 280)}]}]}""", ""","drawn":"date""""),
         ),
         Triple(
+            "Reformed quote", "A Reformed quote to ponder, each hour.",
+            card("Reformed quote", 20, """
+            {"type":"column","children":[
+             {"type":"text","text":"Quote of the hour","size":15,"color":"$SUB","maxLines":1,"show":{"minHeight":280}},
+             {"type":"spacer","size":8,"show":{"minHeight":280}},
+             {"type":"text","text":"{quote}","size":20,"color":"$INK","weight":"bold","grow":true,"maxLines":6},
+             {"type":"spacer","size":8},
+             {"type":"text","text":"{quote.author}","size":15,"color":"$SUB","maxLines":1}]}""", ""","drawn":"quote""""),
+        ),
+        Triple(
             "Month and agenda", "This month beside your next events.",
             card("Month and agenda", 16, """
             {"type":"column","tap":"calendar","children":[

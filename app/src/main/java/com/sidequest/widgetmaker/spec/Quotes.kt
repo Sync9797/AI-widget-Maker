@@ -1,52 +1,53 @@
 package com.sidequest.widgetmaker.spec
 
-import java.time.LocalDate
+import java.time.LocalDateTime
 
-/** A short saying for each day ({quote} and {quote.author}), the same all day, a new one at midnight. */
+/**
+ * A quote from Reformed theologians and confessions, a new one each hour ({quote} and {quote.author}): things to
+ * turn over during the day, and to talk about. Shuffled, so neighbours in the list don't follow each other.
+ */
 object Quotes {
-    /** Short enough for a lock screen line; old enough to be anyone's. */
     val ALL = listOf(
-        "Well begun is half done" to "Aristotle",
-        "Know thyself" to "Socrates",
-        "This too shall pass" to "Proverb",
-        "Fortune favors the bold" to "Virgil",
-        "Make haste slowly" to "Augustus",
-        "Seize the day" to "Horace",
-        "Little by little, a little becomes a lot" to "Proverb",
-        "Act, don't react" to "Epictetus",
-        "Waste no more time" to "Marcus Aurelius",
-        "What we think, we become" to "Buddha",
-        "The obstacle is the way" to "Marcus Aurelius",
-        "Patience is bitter, its fruit sweet" to "Rousseau",
-        "Simplicity is the ultimate sophistication" to "Proverb",
-        "Do one thing every day that scares you" to "Proverb",
-        "No one is free who is not master of himself" to "Epictetus",
-        "Luck is what happens when preparation meets opportunity" to "Seneca",
-        "We suffer more in imagination than in reality" to "Seneca",
-        "Begin at once to live" to "Seneca",
-        "He who has a why can bear almost any how" to "Nietzsche",
-        "Turn your face to the sun" to "Proverb",
-        "Every day is a fresh start" to "Proverb",
-        "A journey of a thousand miles begins with one step" to "Lao Tzu",
-        "Nature does not hurry, yet everything is done" to "Lao Tzu",
-        "Be the change" to "Proverb",
-        "Happiness depends upon ourselves" to "Aristotle",
-        "Quality is not an act, it is a habit" to "Aristotle",
-        "Look deep into nature" to "Proverb",
-        "Dwell on the beauty of life" to "Marcus Aurelius",
-        "Keep your face always toward the sunshine" to "Walt Whitman",
-        "Not all those who wander are lost" to "Proverb",
-        "Energy and persistence conquer all things" to "Benjamin Franklin",
-        "Well done is better than well said" to "Benjamin Franklin",
-        "Lost time is never found again" to "Benjamin Franklin",
-        "Stay hungry, stay curious" to "Proverb",
-        "Rest is not idleness" to "John Lubbock",
-        "Kindness is never wasted" to "Aesop",
-        "Slow and steady wins the race" to "Aesop",
-        "Little friends may prove great friends" to "Aesop",
-        "The best way out is always through" to "Robert Frost",
-        "Dare to be wise" to "Horace",
+        "Man's chief end is to glorify God, and to enjoy him forever." to "Westminster Shorter Catechism",
+        "I am not my own, but belong to my faithful Savior Jesus Christ." to "Heidelberg Catechism",
+        "Without knowledge of self there is no knowledge of God." to "John Calvin",
+        "The human mind is a perpetual forge of idols." to "John Calvin",
+        "We are not our own; we are God's." to "John Calvin",
+        "Prayer is the chief exercise of faith." to "John Calvin",
+        "At once righteous and a sinner." to "Martin Luther",
+        "Peace if possible, truth at all costs." to "Martin Luther",
+        "Faith is a living, daring confidence in God's grace." to "Martin Luther",
+        "Be killing sin or it will be killing you." to "John Owen",
+        "There is no death of sin without the death of Christ." to "John Owen",
+        "There is more mercy in Christ than sin in us." to "Richard Sibbes",
+        "Till sin be bitter, Christ will not be sweet." to "Thomas Watson",
+        "Satan promises the best, but pays with the worst." to "Thomas Brooks",
+        "Praise God for the hammer, the file, and the furnace." to "Samuel Rutherford",
+        "In prayer it is better to have a heart without words than words without a heart." to "John Bunyan",
+        "One leak will sink a ship, and one sin will destroy a sinner." to "John Bunyan",
+        "Grace is but glory begun, and glory is but grace perfected." to "Jonathan Edwards",
+        "Resolved, never to do anything I should be afraid to do if it were the last hour of my life." to "Jonathan Edwards",
+        "For every look at yourself, take ten looks at Christ." to "Robert Murray M'Cheyne",
+        "What a man is alone on his knees before God, that he is, and nothing more." to "Robert Murray M'Cheyne",
+        "I have a great need for Christ; I have a great Christ for my need." to "Charles Spurgeon",
+        "God is too good to be unkind and too wise to be mistaken." to "Charles Spurgeon",
+        "I have learned to kiss the wave that throws me against the Rock of Ages." to "Charles Spurgeon",
+        "Grace does not abolish nature, but restores it." to "Herman Bavinck",
+        "God is most glorified in us when we are most satisfied in him." to "John Piper",
+        "Missions exists because worship doesn't." to "John Piper",
+        "Coram Deo: all of life is lived before the face of God." to "R.C. Sproul",
+        "We are more sinful than we ever dared believe, yet more loved than we ever dared hope." to "Tim Keller",
+        "Religion says I obey, therefore I'm accepted. The gospel says I'm accepted, therefore I obey." to "Tim Keller",
     )
 
-    fun of(day: LocalDate): Pair<String, String> = ALL[Math.floorMod(day.toEpochDay(), ALL.size.toLong()).toInt()]
+    /** A step through the list that visits every quote once before repeating, far from the last one. */
+    private val STRIDE: Int = (ALL.size * 5 / 13 downTo 2).first { gcd(it, ALL.size) == 1 }
+
+    private tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+
+    /** The quote for the hour that [time] is in: the same all hour, a new one on the hour. */
+    fun of(time: LocalDateTime): Pair<String, String> {
+        val hour = time.toLocalDate().toEpochDay() * 24 + time.hour
+        return ALL[Math.floorMod(hour * STRIDE, ALL.size.toLong()).toInt()]
+    }
 }

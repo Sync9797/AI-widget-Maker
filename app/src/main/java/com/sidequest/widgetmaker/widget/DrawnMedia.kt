@@ -3,6 +3,7 @@ package com.sidequest.widgetmaker.widget
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
@@ -235,10 +236,82 @@ internal object DrawnMedia {
         if (!vinyl || s.art() == null) c.drawRoundRect(box, min(16f, box.width() * 0.22f), min(16f, box.width() * 0.22f), fill(DrawnArt.withAlpha(0xFFFFFFFF.toInt(), 0x33)))
     }
 
-    fun nowPlaying(c: Canvas, s: Spec, pen: Pen, mini: Boolean = false) {
-        if (s.v("music.last") != null) { lastPlayed(c, s, pen); return }
+    /**
+     * A 2x2 with album art: the whole widget is the record's sleeve (the art itself), with the vinyl peeking into a
+     * gap on the right (further out while playing). The title and controls sit on a dark fade at the bottom of the art;
+     * the last song shows "Last played" there with a play disc in the sleeve's top corner.
+     */
+    private fun fullSleeve(c: Canvas, s: Spec, pen: Pen, art: Bitmap) {
         val w = s.wDp.toFloat()
         val h = s.hDp.toFloat()
+        val last = s.v("music.last") != null
+        val p = 12f
+        val gap = if (last) 18f else 30f
+        val sleeve = RectF(p, p, w - p - gap, h - p)
+        // The record behind, its edge in the gap.
+        val r = sleeve.height() * 0.46f
+        val cx = w - 6 - r
+        val cy = sleeve.centerY()
+        c.drawCircle(cx, cy, r, fill(0xFF141417.toInt()))
+        val groove = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 0.8f; color = 0x22FFFFFF }
+        var g = r * 0.95f
+        while (g > r * 0.45f) { c.drawCircle(cx, cy, g, groove); g -= r * 0.06f }
+        // The sleeve: the art, cropped to fill it.
+        val scale = max(sleeve.width() / art.width, sleeve.height() / art.height)
+        val m = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(sleeve.centerX() - art.width * scale / 2, sleeve.centerY() - art.height * scale / 2)
+        }
+        c.drawRoundRect(sleeve, 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(m) }
+        })
+        // A dark fade at the bottom for the words, and soft white on it.
+        val fadeTop = sleeve.bottom - min(if (last) 104f else 92f, sleeve.height() * 0.7f)
+        c.save()
+        c.clipRect(sleeve.left, fadeTop, sleeve.right, sleeve.bottom)
+        c.drawRoundRect(sleeve, 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, fadeTop, 0f, sleeve.bottom, intArrayOf(0x00000000, 0x8C000000.toInt(), 0xCC000000.toInt()), floatArrayOf(0f, 0.4f, 1f), Shader.TileMode.CLAMP)
+        })
+        c.restore()
+        val white = 0xFFFFFFFF.toInt()
+        val soft = 0xD9FFFFFF.toInt()
+        val dark = 0xFF111114.toInt()
+        val tx = sleeve.left + 12
+        val tw = sleeve.width() - 24
+        val title = s.v("music.title") ?: ""
+        if (!last) {
+            val cyb = sleeve.bottom - 22f
+            pen.text(c, pen.fit(title, tw, 15f, Weight.Bold), tx, cyb - 24, 15f, white, Weight.Bold)
+            val playing = s.v("music.playing") != null
+            c.drawCircle(sleeve.centerX(), cyb, 16f, fill(white))
+            tinted(c, s.icon(if (playing) "pause" else "play"), dark, sleeve.centerX(), cyb, 14f)
+            val gapX = min(38f, sleeve.width() / 2 - 14)
+            tinted(c, s.icon("previous"), white, sleeve.centerX() - gapX, cyb, 16f)
+            tinted(c, s.icon("next"), white, sleeve.centerX() + gapX, cyb, 16f)
+            s.tap(RectF(sleeve.centerX() - 22, cyb - 22, sleeve.centerX() + 22, cyb + 22), "music:toggle")
+            val side = max(10f, min(22f, gapX - 22))
+            s.tap(RectF(sleeve.centerX() - gapX - side, cyb - 22, sleeve.centerX() - gapX + side, cyb + 22), "music:prev")
+            s.tap(RectF(sleeve.centerX() + gapX - side, cyb - 22, sleeve.centerX() + gapX + side, cyb + 22), "music:next")
+        } else {
+            pen.text(c, "Last played", tx, sleeve.bottom - 54, 13f, soft, Weight.Bold)
+            pen.text(c, pen.fit(title, tw, 15f, Weight.Bold), tx, sleeve.bottom - 34, 15f, white, Weight.Bold)
+            (s.v("music.artist") ?: s.v("music.app"))?.let { pen.text(c, pen.fit(it, tw, 13f, Weight.Regular), tx, sleeve.bottom - 16, 13f, soft, Weight.Regular) }
+            val d = 36f
+            val dx = sleeve.right - 10 - d / 2
+            val dy = sleeve.top + 10 + d / 2
+            c.drawCircle(dx, dy, d / 2, fill(white))
+            tinted(c, s.icon("play"), dark, dx, dy, 16f)
+            s.tap(RectF(dx - 22, dy - 22, dx + 22, dy + 22), "music:resume")
+            s.v("music.last.package")?.let { s.tap(RectF(sleeve.left, sleeve.bottom - 66, sleeve.right, sleeve.bottom), "app:$it") }
+        }
+    }
+
+    fun nowPlaying(c: Canvas, s: Spec, pen: Pen, mini: Boolean = false) {
+        val w = s.wDp.toFloat()
+        val h = s.hDp.toFloat()
+        // A 2x2 with artwork: the whole widget is the sleeve.
+        if (w < 300 && h >= 130 && h < 280 && w >= 140) s.art()?.let { fullSleeve(c, s, pen, it); return }
+        if (s.v("music.last") != null) { lastPlayed(c, s, pen); return }
         val p = if (w < 150 || h < 130) 16f else 20f
         when {
             h < 130 -> {

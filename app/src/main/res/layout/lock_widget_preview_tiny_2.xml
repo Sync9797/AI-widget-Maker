@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The picker's preview of the 1x1 lock screen glance. -->
+<!-- The picker's preview of lock screen widget 2 at 1x1: its number under its starting icon. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,13 +8,13 @@
     <ImageView
         android:layout_width="20dp"
         android:layout_height="20dp"
-        android:src="@drawable/icon_umbrella"
+        android:src="@drawable/icon_sun"
         android:tint="#FFFFFF"
         android:importantForAccessibility="no" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="65%"
+        android:text="2"
         android:textColor="#FFFFFF"
         android:textSize="13sp"
         android:textStyle="bold" />

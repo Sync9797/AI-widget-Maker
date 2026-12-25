@@ -138,6 +138,7 @@ private suspend fun useDesign(context: Context, design: LockDesign) {
         }
     }
     LockWidget.refreshAll(app)
+    LockWidget.publishPreviews(app)
 }
 
 @Composable

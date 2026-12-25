@@ -169,6 +169,8 @@ class LockWidget : GlanceAppWidget() {
             "frozen" -> R.drawable.icon_frozen
             "flood" -> R.drawable.icon_flood
             "lightning" -> R.drawable.icon_lightning
+            "exit" -> R.drawable.icon_exit
+            "blizzard" -> R.drawable.icon_blizzard
             else -> R.drawable.icon_music
         }
 
@@ -220,6 +222,29 @@ class LockWidget : GlanceAppWidget() {
             val views = if (sizes.size == 1 || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) at(sizes[0])
             else android.widget.RemoteViews(sizes.associate { android.util.SizeF(it.width.value, it.height.value) to at(it) })
             manager.updateAppWidget(appWidgetId, views)
+        }
+
+        /**
+         * Shows each of the three lock widgets in the widget picker as the design its slot holds now, so "Lock
+         * screen widget 1, 2 and 3" can be told apart. Android 15 and later (and only if the picker uses these
+         * previews); before that, the picker shows each one's fixed preview, its number and starting design.
+         * Android limits how often this may change, so it's called when a slot changes and when the app opens.
+         */
+        @OptIn(androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi::class)
+        suspend fun publishPreviews(context: Context) {
+            if (android.os.Build.VERSION.SDK_INT < 35) return
+            val app = context.applicationContext
+            val manager = android.appwidget.AppWidgetManager.getInstance(app)
+            val tokens = AiWidget.currentTokens(app)
+            val store = LockStore(app)
+            listOf(LockWidgetReceiver::class.java, LockWidgetReceiver2::class.java, LockWidgetReceiver3::class.java).forEachIndexed { i, receiver ->
+                runCatching {
+                    val glance = store.designForSlot(i + 1).show(tokens.values())
+                    val views = androidx.glance.appwidget.GlanceRemoteViews()
+                        .compose(app, androidx.compose.ui.unit.DpSize(140.dp, 60.dp)) { LockWidget().Content(app, glance, tokens) }.remoteViews
+                    manager.setWidgetPreview(android.content.ComponentName(app, receiver), android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD, views)
+                }
+            }
         }
 
         /** The sizes (dp) the host gave for a widget; a 2x1 if it gave none. */

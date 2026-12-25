@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One UI's own description of the lock screen glance, at both sizes (read through samsung.appwidget.monotone.info). -->
+<!-- One UI's own description of lock screen widget 1, at both sizes (read through samsung.appwidget.monotone.info). -->
 <samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
     app:initialLayoutSmall="@layout/glance_default_loading_layout"
     app:initialLayoutTiny="@layout/glance_default_loading_layout"
-    app:previewLayoutSmall="@layout/lock_widget_preview"
-    app:previewLayoutTiny="@layout/lock_widget_preview_tiny"
+    app:previewLayoutSmall="@layout/lock_widget_preview_1"
+    app:previewLayoutTiny="@layout/lock_widget_preview_tiny_1"
     app:targetHost="6"
     app:widgetSize="3" />

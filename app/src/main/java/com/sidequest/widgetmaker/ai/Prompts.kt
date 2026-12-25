@@ -169,8 +169,9 @@ Live data from the internet (refreshed every 15 to 60 minutes, as set in Setting
   {weather.feelsHigh} "71°" (how cold and warm it will feel over the day's hours, 7 AM to 9 PM, tomorrow's from
   6 PM), {weather.wear} "coat", "jacket", "sweater" or "tee" (what to wear then), {weather.gusts} "32 mph" (the
   strongest gust), {weather.uv} "7" (the day's highest UV index), {weather.alert} "Flood Warning" (the most severe
-  US weather warning, empty with none) {weather.flood} (a flood warning's name) and {weather.storm} (a severe thunderstorm warning's name),
-  each empty with none, {weather.wind} "9 mph",
+  US weather warning, empty with none) and a warning's name for each kind, empty with none: {weather.tornado},
+  {weather.hurricane}, {weather.flood}, {weather.storm} (severe thunderstorm) and {weather.winter} (winter
+  storm, blizzard or ice storm), {weather.wind} "9 mph",
   {weather.place} the town name. The icon "weather" shows the current conditions.
   {weather.outlook} "Rain possible tonight" (the next 12 hours, in words).
   {weather.event}: the same, but only when rain, snow or storms are coming (empty on a dry day): show it with

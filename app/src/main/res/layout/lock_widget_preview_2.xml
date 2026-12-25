@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The picker's preview of the 2x1 lock screen glance. -->
+<!-- The picker's preview of lock screen widget 2 at 2x1 (on Android 15 and later the app replaces it with its design). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -9,7 +9,7 @@
     <ImageView
         android:layout_width="22dp"
         android:layout_height="22dp"
-        android:src="@drawable/icon_umbrella"
+        android:src="@drawable/icon_sun"
         android:tint="#FFFFFF"
         android:importantForAccessibility="no" />
     <LinearLayout
@@ -20,14 +20,14 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="65% rain"
+            android:text="Widget 2"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="58° · Showers"
+            android:text="Weather"
             android:textColor="#D9FFFFFF"
             android:textSize="12sp" />
     </LinearLayout>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Attributes One UI reads to list a widget in the lock screen's widget row. Samsung hasn't documented them; these
+  follow how its own lock screen widgets (Weather, Calculator) are declared on One UI 9.
+  widgetSize / previewSize: 1 tiny (1x1), 2 small (2x1). widgetStyle: 2 monotone (follows the lock clock's color).
+  targetHost: 6 for the lock screen.
+-->
+<resources>
+    <attr name="targetHost" format="integer" />
+    <attr name="widgetSize" format="integer" />
+    <attr name="previewSize" format="integer" />
+    <attr name="widgetStyle" format="integer" />
+    <attr name="initialLayoutTiny" format="reference" />
+    <attr name="previewLayoutTiny" format="reference" />
+    <attr name="initialLayoutSmall" format="reference" />
+    <attr name="previewLayoutSmall" format="reference" />
+</resources>

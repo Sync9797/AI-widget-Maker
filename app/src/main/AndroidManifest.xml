@@ -210,6 +210,22 @@
                 android:resource="@xml/ai_widget_info_large" />
         </receiver>
 
+        <!-- The lock screen glance, for One UI's lock screen widget row (1x1 and 2x1). -->
+        <receiver
+            android:name=".widget.LockWidgetReceiver"
+            android:exported="true"
+            android:label="@string/lock_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lock_widget_info" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/lock_widget_info_oneui" />
+        </receiver>
+
         <!-- Told the new widget's id after "Add to home screen", so it shows the right design. -->
         <receiver
             android:name=".widget.PinnedReceiver"

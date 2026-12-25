@@ -255,6 +255,7 @@ object Music {
             // Shown at once, then Glance's own update follows in step.
             runCatching { AiWidget.pushNow(app, musicWidgets(app, drawnOnly = false)) }
             redrawMusic(app, drawnOnly = false)
+            com.sidequest.widgetmaker.widget.LockWidget.refreshAll(app)
         }
     }
 
@@ -293,6 +294,7 @@ object Music {
             runCatching { AiWidget.pushNow(app, drawn, frames, gapMs = 30) }
             runCatching { AiWidget.pushNow(app, musicWidgets(app, drawnOnly = false) - drawn.toSet()) }
             redrawMusic(app, drawnOnly = false)
+            com.sidequest.widgetmaker.widget.LockWidget.refreshAll(app)
         }
     }
 

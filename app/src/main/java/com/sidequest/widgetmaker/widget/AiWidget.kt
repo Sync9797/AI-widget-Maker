@@ -122,6 +122,7 @@ class AiWidget : GlanceAppWidget() {
         /** Redraws every placed widget with fresh settings and data. */
         suspend fun refreshAll(context: Context) {
             GlanceAppWidgetManager(context).getGlanceIds(AiWidget::class.java).forEach { refresh(context, it) }
+            LockWidget.refreshAll(context)
         }
 
         /**

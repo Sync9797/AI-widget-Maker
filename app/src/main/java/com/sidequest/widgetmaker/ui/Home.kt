@@ -83,14 +83,17 @@ import com.sidequest.widgetmaker.spec.SavedDesign
 import com.sidequest.widgetmaker.spec.Starters
 import com.sidequest.widgetmaker.spec.WidgetTheme
 
-/** The app's sections, in the bottom bar (phones) or the side rail (tablets, open foldables). */
-enum class Page(val label: String, val title: String, val icon: ImageVector) {
+/**
+ * The app's sections, in the bottom bar (phones) or the side rail (tablets, open foldables). Settings isn't in the bar:
+ * it opens from the gear at the top right of Widgets.
+ */
+enum class Page(val label: String, val title: String, val icon: ImageVector, val inBar: Boolean = true) {
     Widgets("Widgets", "Widgets", Icons.Filled.Home),
     Create("Create", "AI Creator", Icons.Filled.Create),
     Active("Active", "Active widgets", Icons.Filled.CheckCircle),
     Mine("Mine", "Your designs", Icons.Filled.Favorite),
     Lock("Lock", "Lock screen", Icons.Filled.Lock),
-    Settings("Settings", "Settings", Icons.Filled.Settings),
+    Settings("Settings", "Settings", Icons.Filled.Settings, inBar = false),
 }
 
 /** Screens at least this wide get the side rail and two columns. */
@@ -164,7 +167,7 @@ fun MakerScreen(viewModel: MakerViewModel, start: Page = Page.Widgets) {
 @Composable
 private fun BottomBar(current: Page, onGo: (Page) -> Unit) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-        Page.entries.forEach { s ->
+        Page.entries.filter { it.inBar }.forEach { s ->
             NavigationBarItem(
                 selected = s == current,
                 onClick = { onGo(s) },
@@ -190,7 +193,7 @@ private fun Rail(current: Page, onGo: (Page) -> Unit, modifier: Modifier = Modif
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Page.entries.forEach { s ->
+            Page.entries.filter { it.inBar }.forEach { s ->
                 NavigationRailItem(
                     selected = s == current,
                     onClick = { onGo(s) },
@@ -206,11 +209,19 @@ private fun Rail(current: Page, onGo: (Page) -> Unit, modifier: Modifier = Modif
 private fun SectionContent(section: Page, state: MakerState, viewModel: MakerViewModel, columns: Int, onGo: (Page) -> Unit) {
     when (section) {
         Page.Create -> Sheet(section, columns) { CreateItems(state, viewModel) }
-        Page.Widgets -> Sheet(section, columns) { WidgetsItems(state, viewModel) }
+        Page.Widgets -> Sheet(section, columns, onSettings = { onGo(Page.Settings) }) { WidgetsItems(state, viewModel) }
         Page.Active -> Sheet(section, columns) { ActiveItems(state, viewModel, onGo) }
         Page.Mine -> Sheet(section, columns) { MineItems(state, viewModel, onGo) }
         Page.Lock -> Sheet(section, columns) { LockItems() }
-        Page.Settings -> SettingsContent(viewModel, state, columns, header = { SectionHeader(Page.Settings) })
+        // Settings has no tab, so a back arrow beside its title returns to Widgets.
+        Page.Settings -> SettingsContent(viewModel, state, columns, header = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(onClick = { onGo(Page.Widgets) }, modifier = Modifier.padding(top = 16.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
+                SectionHeader(Page.Settings)
+            }
+        })
     }
 }
 
@@ -219,7 +230,7 @@ private fun SectionContent(section: Page, state: MakerState, viewModel: MakerVie
  * filling up independently (so a tall card doesn't leave a gap beside it).
  */
 @Composable
-private fun Sheet(section: Page, columns: Int, items: LazyStaggeredGridScope.() -> Unit) {
+private fun Sheet(section: Page, columns: Int, onSettings: (() -> Unit)? = null, items: LazyStaggeredGridScope.() -> Unit) {
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize(),
@@ -227,14 +238,26 @@ private fun Sheet(section: Page, columns: Int, items: LazyStaggeredGridScope.() 
         verticalItemSpacing = 14.dp,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "header", span = StaggeredGridItemSpan.FullLine) { SectionHeader(section) }
+        item(key = "header", span = StaggeredGridItemSpan.FullLine) { SectionHeader(section, onSettings) }
         items()
     }
 }
 
 /** A section's title, big and bold. */
 @Composable
-fun SectionHeader(section: Page) {
+fun SectionHeader(section: Page, onSettings: (() -> Unit)? = null) {
+    if (onSettings == null) return SectionTitle(section)
+    // The title, with the gear for Settings at the far right.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { SectionTitle(section) }
+        androidx.compose.material3.FilledTonalIconButton(onClick = onSettings, modifier = Modifier.padding(top = 16.dp)) {
+            Icon(Icons.Filled.Settings, contentDescription = "Settings")
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(section: Page) {
     Text(
         section.title,
         modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp),

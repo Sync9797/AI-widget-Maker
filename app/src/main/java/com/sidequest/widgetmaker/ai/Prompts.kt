@@ -157,7 +157,8 @@ the color of the highest step the number reaches (red/yellow/green Charge, red l
 rain chances). These keep their colors in every widget style.
 
 Text can include these live values, written in braces: ${Tokens.NAMES.joinToString(", ") { "{$it}" }}.
-{greeting} is "Good morning/afternoon/evening/night"; {battery} is the percentage without the
+{greeting} is "Good morning/afternoon/evening/night"; {quote} is a short saying that changes each day
+and {quote.author} who said it (never write a quote into the design: it would never change); {battery} is the percentage without the
 % sign; {charging} is "Charging" or empty. Battery widgets redraw within a few minutes of a change
 (at once while the app runs); the rest refresh every 15 to 60 minutes, so they suit dates and
 greetings, not the time.

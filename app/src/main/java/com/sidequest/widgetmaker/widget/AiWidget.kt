@@ -535,7 +535,7 @@ internal fun DesignWidget(
             AndroidRemoteViews(remoteViews = tapLayer(context, open), modifier = GlanceModifier.fillMaxSize())
             // A drawn design: one picture over the panel, the whole widget's tap under it.
             val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            val drawn = DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.feeds, night)
+            val drawn = DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.values(), night)
             if (drawn != null) {
                 Image(provider = ImageProvider(drawn.bitmap), contentDescription = design.name, modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 // The parts that open something of their own (an event, a new event) as clear tap areas over it.

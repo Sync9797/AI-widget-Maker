@@ -39,6 +39,13 @@ class LockGlanceTest {
             LockGlance.pick(base + mapOf("weather.flood" to "Flash Flood Warning", "weather.rain" to "90%")))
         assertEquals(LockGlance("lightning", "Storm", "Severe Thunderstorm Warning", "Get indoors", "weather"),
             LockGlance.pick(base + ("weather.storm" to "Severe Thunderstorm Warning")))
+        // Warnings, the most dangerous first.
+        val all = mapOf("weather.tornado" to "Tornado Warning", "weather.hurricane" to "Hurricane Warning", "weather.flood" to "Flood Warning",
+            "weather.storm" to "Severe Thunderstorm Warning", "weather.winter" to "Blizzard Warning")
+        assertEquals(LockGlance("exit", "Tornado", "Tornado Warning", "Take shelter now", "weather"), LockGlance.pick(base + all))
+        assertEquals("Hurricane Warning", LockGlance.pick(base + all - "weather.tornado").title)
+        assertEquals(LockGlance("blizzard", "Snow", "Blizzard Warning", "Avoid travel if you can", "weather"),
+            LockGlance.pick(base + ("weather.winter" to "Blizzard Warning")))
         val cool = mapOf("weather.wear" to "jacket", "weather.feelsLow" to "50°")
         assertEquals("wind", LockGlance.pick(base + cool + windy).icon)
         assertEquals(LockGlance("jacket", "50°", "Jacket weather", "Feels as cool as 50°", "weather"), LockGlance.pick(base + cool + bright))

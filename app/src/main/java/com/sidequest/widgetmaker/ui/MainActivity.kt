@@ -1,5 +1,7 @@
 package com.sidequest.widgetmaker.ui
 
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -78,6 +80,8 @@ class MainActivity : ComponentActivity() {
         FeedWorker.schedule(this)
         com.sidequest.widgetmaker.widget.DarkModeWatch.watch(this)
         com.sidequest.widgetmaker.widget.BatteryWatch.watch(this)
+        // The lock widgets' pictures in the widget picker, as the designs their slots hold.
+        lifecycleScope.launch { com.sidequest.widgetmaker.widget.LockWidget.publishPreviews(this@MainActivity) }
         openFrom(intent)
         // Settings → Updates: look for a newer build each time the app opens.
         if (savedInstanceState == null && com.sidequest.widgetmaker.update.Updater.checkOnStart(this)) viewModel.checkForUpdates(quiet = true)

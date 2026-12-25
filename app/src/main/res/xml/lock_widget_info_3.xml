@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The lock screen glance. 0x2000 is One UI's lock screen widget category (not in Android itself); keyguard is
+  Lock screen widget 3 (each of the three has its own, so the picker tells them apart). 0x2000 is One UI's lock screen widget category (not in Android itself); keyguard is
   Android's own (2), for lock screens that follow it: together 0x2002. The app: attributes are One UI's (see samsung_widget_attrs.xml).
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
@@ -8,7 +8,7 @@
     android:description="@string/lock_widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:initialKeyguardLayout="@layout/glance_default_loading_layout"
-    android:previewLayout="@layout/lock_widget_preview"
+    android:previewLayout="@layout/lock_widget_preview_3"
     android:minWidth="40dp"
     android:minHeight="40dp"
     android:targetCellWidth="2"
@@ -19,5 +19,5 @@
     app:targetHost="6"
     app:widgetSize="3"
     app:widgetStyle="2"
-    app:previewLayoutSmall="@layout/lock_widget_preview"
-    app:previewLayoutTiny="@layout/lock_widget_preview_tiny" />
+    app:previewLayoutSmall="@layout/lock_widget_preview_3"
+    app:previewLayoutTiny="@layout/lock_widget_preview_tiny_3" />

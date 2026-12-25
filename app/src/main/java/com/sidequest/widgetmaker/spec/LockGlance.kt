@@ -25,12 +25,21 @@ data class LockGlance(val icon: String, val short: String, val title: String, va
                 val short = Regex("(\\d+)\\s*min").find(inText)?.let { it.groupValues[1] + "m" } ?: inText.take(4)
                 return LockGlance("calendar", short, event, inText, "{calendar.1.link}")
             }
-            // A flood warning beats everything weather: wading in.
+            // A warning beats everything weather, the most dangerous first.
+            v("weather.tornado")?.let { warning ->
+                return LockGlance("exit", "Tornado", warning, "Take shelter now", TapKind.weather.name)
+            }
+            v("weather.hurricane")?.let { warning ->
+                return LockGlance("exit", "Hurricane", warning, "Follow local orders", TapKind.weather.name)
+            }
             v("weather.flood")?.let { warning ->
                 return LockGlance("flood", "Flood", warning, "Avoid flooded roads", TapKind.weather.name)
             }
             v("weather.storm")?.let { warning ->
                 return LockGlance("lightning", "Storm", warning, "Get indoors", TapKind.weather.name)
+            }
+            v("weather.winter")?.let { warning ->
+                return LockGlance("blizzard", "Snow", warning, "Avoid travel if you can", TapKind.weather.name)
             }
             val rain = v("weather.rain")?.removeSuffix("%")?.trim()?.toIntOrNull()
             val weather = listOfNotNull(v("weather.temp"), v("weather.condition")).joinToString(" · ").ifEmpty { null }

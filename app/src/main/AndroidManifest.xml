@@ -220,10 +220,10 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/lock_widget_info" />
+                android:resource="@xml/lock_widget_info_1" />
             <meta-data
                 android:name="samsung.appwidget.monotone.info"
-                android:resource="@xml/lock_widget_info_oneui" />
+                android:resource="@xml/lock_widget_info_oneui_1" />
         </receiver>
 
         <receiver
@@ -235,10 +235,10 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/lock_widget_info" />
+                android:resource="@xml/lock_widget_info_2" />
             <meta-data
                 android:name="samsung.appwidget.monotone.info"
-                android:resource="@xml/lock_widget_info_oneui" />
+                android:resource="@xml/lock_widget_info_oneui_2" />
         </receiver>
 
         <receiver
@@ -250,10 +250,10 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/lock_widget_info" />
+                android:resource="@xml/lock_widget_info_3" />
             <meta-data
                 android:name="samsung.appwidget.monotone.info"
-                android:resource="@xml/lock_widget_info_oneui" />
+                android:resource="@xml/lock_widget_info_oneui_3" />
         </receiver>
 
         <!-- Told the new widget's id after "Add to home screen", so it shows the right design. -->

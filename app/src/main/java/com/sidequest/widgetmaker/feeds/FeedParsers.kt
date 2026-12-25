@@ -403,8 +403,9 @@ object FeedParsers {
      */
     /**
      * The National Weather Service's active alerts for a point: weather.alert (the most severe one's name, like
-     * "Flood Warning", or "" with none), weather.flood (a flood warning's name) and weather.storm (a severe
-     * thunderstorm warning's name), each "" with none. Watches and advisories haven't happened yet, so only
+     * "Flood Warning", or "" with none), and the name of each kind of warning that matters ("" with none):
+     * weather.tornado, weather.hurricane (or typhoon), weather.flood, weather.storm (severe thunderstorm) and
+     * weather.winter (winter storm, blizzard or ice storm). Watches and advisories haven't happened yet, so only
      * warnings count.
      */
     fun nwsAlerts(body: String): Map<String, String> {
@@ -412,9 +413,16 @@ object FeedParsers {
             .mapNotNull { f -> f.obj()["properties"].obj().let { p -> p["event"].str()?.let { it to (p["severity"].str() ?: "") } } }
         val rank = listOf("Extreme", "Severe", "Moderate", "Minor")
         val worst = events.minByOrNull { (_, severity) -> rank.indexOf(severity).let { if (it < 0) rank.size else it } }?.first
-        val flood = events.map { it.first }.firstOrNull { it.contains("Flood", true) && it.contains("Warning", true) }
-        val storm = events.map { it.first }.firstOrNull { it.contains("Thunderstorm", true) && it.contains("Warning", true) }
-        return mapOf("weather.alert" to (worst ?: ""), "weather.flood" to (flood ?: ""), "weather.storm" to (storm ?: ""))
+        fun warning(vararg kinds: String) = events.map { it.first }
+            .firstOrNull { e -> e.contains("Warning", true) && kinds.any { e.contains(it, true) } }.orEmpty()
+        return mapOf(
+            "weather.alert" to (worst ?: ""),
+            "weather.tornado" to warning("Tornado"),
+            "weather.hurricane" to warning("Hurricane", "Typhoon"),
+            "weather.flood" to warning("Flood"),
+            "weather.storm" to warning("Thunderstorm"),
+            "weather.winter" to warning("Winter Storm", "Blizzard", "Ice Storm"),
+        )
     }
 
     /** The town in a Photon reverse lookup ("Lynchburg"); null if it names none. */

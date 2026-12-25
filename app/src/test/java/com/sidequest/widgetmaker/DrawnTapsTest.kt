@@ -43,6 +43,26 @@ class DrawnTapsTest {
     }
 
     @Test
+    fun aSquareWithArtIsTheSleeveWithItsOwnControls() {
+        val art = android.graphics.Bitmap.createBitmap(300, 300, android.graphics.Bitmap.Config.ARGB_8888)
+        listOf(150 to 150, 170 to 170, 250 to 250, 290 to 270).forEach { (w, h) ->
+            val playing = DrawnArt.Spec(w, h, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000, mapOf("music.title" to "Song", "music.playing" to "yes"), art = { art })
+            DrawnArt.draw("nowPlaying", playing)
+            val taps = playing.taps.map { it.tap }
+            assertTrue("${w}x$h $taps", taps.containsAll(listOf("music:prev", "music:toggle", "music:next")))
+            val last = DrawnArt.Spec(w, h, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000,
+                mapOf("music.title" to "Song", "music.last" to "yes", "music.last.package" to "com.example.music"), art = { art })
+            DrawnArt.draw("nowPlaying", last)
+            assertTrue("${w}x$h ${last.taps}", last.taps.map { it.tap }.containsAll(listOf("music:resume", "app:com.example.music")))
+            listOf(playing, last).forEach { s ->
+                val areas = s.taps.map { it.area }
+                areas.forEach { a -> assertTrue("${w}x$h $a", a.left >= 0 && a.top >= 0 && a.right <= w && a.bottom <= h) }
+                areas.forEachIndexed { i, a -> areas.drop(i + 1).forEach { b -> assertTrue("${w}x$h overlap", !android.graphics.RectF.intersects(a, b)) } }
+            }
+        }
+    }
+
+    @Test
     fun musicControlsAreTheirOwnTapAreasAtEverySize() {
         listOf("nowPlaying", "musicMini").forEach { name ->
             listOf(170 to 80, 260 to 80, 170 to 170, 170 to 340, 350 to 170, 350 to 350).forEach { (w, h) ->

@@ -275,4 +275,15 @@ class FeedParsersTest {
         org.junit.Assert.assertEquals("Lynchburg", FeedParsers.photonTown(body))
         org.junit.Assert.assertNull(FeedParsers.photonTown("""{"features":[]}"""))
     }
+
+    @Test
+    fun whatToWearFollowsTheDaysFeelsLike() {
+        org.junit.Assert.assertEquals("coat", FeedParsers.garment(38.0, 50.0, true))
+        org.junit.Assert.assertEquals("jacket", FeedParsers.garment(50.0, 60.0, true))
+        org.junit.Assert.assertEquals("sweater", FeedParsers.garment(60.0, 70.0, true))
+        org.junit.Assert.assertEquals("tee", FeedParsers.garment(70.0, 85.0, true))
+        // A warm afternoon goes one lighter: a cold morning but 78° later is a jacket, not a coat.
+        org.junit.Assert.assertEquals("jacket", FeedParsers.garment(40.0, 78.0, true))
+        org.junit.Assert.assertEquals("coat", FeedParsers.garment(4.0, 10.0, false))
+    }
 }

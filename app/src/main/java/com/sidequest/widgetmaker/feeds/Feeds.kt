@@ -172,9 +172,10 @@ class Feeds(private val context: Context) {
             .addQueryParameter("latitude", place.lat.toString())
             .addQueryParameter("longitude", place.lon.toString())
             .addQueryParameter("current", "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m")
-            .addQueryParameter("hourly", "temperature_2m,weather_code,is_day,precipitation_probability")
-            .addQueryParameter("forecast_hours", "13")
-            .addQueryParameter("daily", "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,sunrise,sunset")
+            .addQueryParameter("hourly", "temperature_2m,weather_code,is_day,precipitation_probability,apparent_temperature,wind_gusts_10m")
+            // 40: the next 12 hours, and all of tomorrow's daytime from the evening on (for what to wear).
+            .addQueryParameter("forecast_hours", "40")
+            .addQueryParameter("daily", "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,sunrise,sunset,uv_index_max")
             .addQueryParameter("timezone", "auto")
             .addQueryParameter("forecast_days", (FeedParsers.FORECAST_DAYS + 1).toString())
             .addQueryParameter("temperature_unit", if (s.fahrenheit) "fahrenheit" else "celsius")

@@ -37,7 +37,7 @@ object FeedParsers {
         val code = current["weather_code"].int() ?: 0
         val isDay = (current["is_day"].int() ?: 1) == 1
         val unit = if (fahrenheit) "mph" else "km/h"
-        return forecast(root) + mapOf(
+        return forecast(root) + dayAhead(root, fahrenheit, isDay) + mapOf(
             "weather.temp" to degrees(current["temperature_2m"].double()),
             "weather.feelsLike" to degrees(current["apparent_temperature"].double()),
             "weather.high" to degrees(daily["temperature_2m_max"].first()),
@@ -57,9 +57,76 @@ object FeedParsers {
         )
     }
 
-    /** The highest chance of rain over the hourly forecast (now and the next 12 hours); null without one. */
+    /** The day's hours that count for what to wear (7 AM to 9 PM); from 6 PM, tomorrow's. */
+    private const val DAY_FROM = 7
+    private const val DAY_TO = 21
+    private const val TOMORROW_AT = 18
+
+    /**
+     * What to wear over the day's hours, and what else to bring. Feels-like thresholds in °F, then °C:
+     * coat under 43 (6), jacket under 55 (13), sweater under 66 (19), else a tee; a day whose warmest hour feels
+     * 75 (24) or more goes one lighter. Hot from 90 (32). Windy with gusts of 34 mph (55 km/h). Sunglasses with
+     * UV 5 or more and no wet hours.
+     */
+    internal fun garment(low: Double, high: Double, fahrenheit: Boolean): String {
+        fun f(fValue: Int, cValue: Int) = if (fahrenheit) fValue.toDouble() else cValue.toDouble()
+        val order = listOf("coat", "jacket", "sweater", "tee")
+        var i = when {
+            low < f(43, 6) -> 0
+            low < f(55, 13) -> 1
+            low < f(66, 19) -> 2
+            else -> 3
+        }
+        if (high >= f(75, 24) && i < 3) i++
+        return order[i]
+    }
+
+    /**
+     * The day ahead, from the hourly forecast (7 AM to 9 PM; from 6 PM, tomorrow's): weather.feelsLow (the
+     * average of the three coldest hours' feels-like), weather.feelsHigh, weather.gusts (the strongest),
+     * weather.uv (the day's highest UV index), weather.wear ("coat", "jacket", "sweater" or "tee"), and flags
+     * ("1" or ""): weather.hot, weather.windy, weather.sunglasses.
+     */
+    private fun dayAhead(root: JsonObject, fahrenheit: Boolean, isDay: Boolean): Map<String, String> {
+        val hourly = root["hourly"].obj()
+        val times = (hourly["time"] as? JsonArray)?.map { t -> t.str()?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } }.orEmpty()
+        val now = times.firstOrNull() ?: return emptyMap()
+        val day = if (now.hour >= TOMORROW_AT) now.toLocalDate().plusDays(1) else now.toLocalDate()
+        val hours = times.indices.filter { i -> times[i]?.let { it.toLocalDate() == day && it.hour in DAY_FROM..DAY_TO } == true }
+        fun series(name: String) = (hourly[name] as? JsonArray).let { arr -> hours.mapNotNull { arr?.at(it) } }
+        val feels = series("apparent_temperature")
+        if (feels.isEmpty()) return emptyMap()
+        val low = feels.sorted().take(3).average()
+        val high = feels.max()
+        val gust = series("wind_gusts_10m").maxOrNull()
+        val codes = hourly["weather_code"] as? JsonArray
+        val chances = hourly["precipitation_probability"] as? JsonArray
+        // Wet: rain or snow 50% likely, or 25% when the hour's forecast calls for it (drizzle doesn't count).
+        val wet = hours.any { i ->
+            val chance = chances?.at(i) ?: 0.0
+            val code = codes?.at(i)?.roundToInt() ?: 0
+            chance >= 50 || (chance >= 25 && (code in 61..67 || code in 71..77 || code in 80..86 || code >= 95))
+        }
+        val dailyUv = root["daily"].obj()["uv_index_max"] as? JsonArray
+        val uv = dailyUv?.at(if (day == now.toLocalDate()) 0 else 1)
+        fun f(fValue: Int, cValue: Int) = if (fahrenheit) fValue.toDouble() else cValue.toDouble()
+        val unit = if (fahrenheit) "mph" else "km/h"
+        return mapOf(
+            "weather.feelsLow" to degrees(low),
+            "weather.feelsHigh" to degrees(high),
+            "weather.gusts" to (gust?.roundToInt()?.let { "$it $unit" } ?: "--"),
+            "weather.uv" to (uv?.roundToInt()?.toString() ?: "--"),
+            "weather.wear" to garment(low, high, fahrenheit),
+            "weather.hot" to if (high >= f(90, 32)) "1" else "",
+            "weather.windy" to if (gust != null && gust >= f(34, 55)) "1" else "",
+            // Today's sun only matters while it's up; tomorrow's always does.
+            "weather.sunglasses" to if (!wet && uv != null && uv >= 5 && (isDay || day != now.toLocalDate())) "1" else "",
+        )
+    }
+
+    /** The highest chance of rain over the next 12 hours (and now); null without one. */
     private fun rainAhead(root: kotlinx.serialization.json.JsonObject): Double? =
-        (root["hourly"].obj()["precipitation_probability"] as? JsonArray)?.mapNotNull { it.double() }?.maxOrNull()
+        (root["hourly"].obj()["precipitation_probability"] as? JsonArray)?.take(13)?.mapNotNull { it.double() }?.maxOrNull()
 
     /** A local time like "2026-11-14T06:58" at [offsetSeconds] from UTC, as epoch milliseconds ("" if unknown). */
     private fun instant(local: String?, offsetSeconds: Int?): String {

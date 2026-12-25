@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LockGlanceTest {
-    private val base = mapOf("weather.temp" to "58°", "weather.condition" to "Partly cloudy", "weather.rain" to "10%", "battery" to "64", "charging" to "",
+    private val base = mapOf("weather.temp" to "58°", "weather.condition" to "Partly cloudy", "weather.rain" to "5%", "battery" to "64", "charging" to "",
         "day" to "Thursday", "date" to "Thu 24 Dec", "dayOfMonth" to "24")
 
     @Test
@@ -21,7 +21,24 @@ class LockGlanceTest {
         assertEquals(LockGlance("umbrella", "65%", "65% rain", "58° · Partly cloudy", "weather"), LockGlance.pick(base + ("weather.rain" to "65%")))
         assertEquals(LockGlance("bolt", "64%", "Charging", "64%", null), LockGlance.pick(base + ("charging" to "Charging")))
         assertEquals(LockGlance("battery", "15%", "Battery low", "15%", null), LockGlance.pick(base + ("battery" to "15")))
-        assertEquals(LockGlance("cloud", "58°", "Partly cloudy", "58°", "weather"), LockGlance.pick(base))
+        assertEquals(LockGlance("cloud", "58°", "Feels like 58°", "Partly cloudy", "weather"), LockGlance.pick(base))
+        // 10% or more is worth an umbrella (below a low battery); under 10%, the day's next most useful thing.
+        assertEquals("umbrella", LockGlance.pick(base + ("weather.rain" to "10%")).icon)
+        assertEquals("cloud", LockGlance.pick(base + ("weather.rain" to "9%")).icon)
+        assertEquals(LockGlance("cloud", "52°", "Feels like 52°", "Partly cloudy · 58°", "weather"), LockGlance.pick(base + ("weather.feelsLike" to "52°")))
+        val cold = mapOf("weather.wear" to "coat", "weather.feelsLow" to "34°")
+        val windy = mapOf("weather.windy" to "1", "weather.gusts" to "35 mph")
+        val bright = mapOf("weather.sunglasses" to "1", "weather.uv" to "8", "weather.feelsLike" to "75°")
+        assertEquals(LockGlance("jacket", "34°", "Coat weather", "Feels as cold as 34°", "weather"), LockGlance.pick(base + cold + windy))
+        assertEquals(LockGlance("tanktop", "94°", "Hot day", "Feels up to 94°", "weather"), LockGlance.pick(base + mapOf("weather.hot" to "1", "weather.feelsHigh" to "94°") + bright))
+        val cool = mapOf("weather.wear" to "jacket", "weather.feelsLow" to "50°")
+        assertEquals("wind", LockGlance.pick(base + cool + windy).icon)
+        assertEquals(LockGlance("jacket", "50°", "Jacket weather", "Feels as cool as 50°", "weather"), LockGlance.pick(base + cool + bright))
+        assertEquals("sunglasses", LockGlance.pick(base + ("weather.wear" to "sweater") + bright).icon)
+        assertEquals(LockGlance("wind", "35", "Windy today", "Gusts to 35 mph", "weather"), LockGlance.pick(base + windy + bright))
+        assertEquals(LockGlance("sunglasses", "UV 8", "Sunglasses day", "UV 8 · feels like 75°", "weather"), LockGlance.pick(base + bright))
+        // Rain worth an umbrella still comes first.
+        assertEquals("umbrella", LockGlance.pick(base + cold + ("weather.rain" to "40%")).icon)
     }
 
     @Test

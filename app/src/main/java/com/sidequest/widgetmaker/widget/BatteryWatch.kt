@@ -77,16 +77,27 @@ object BatteryWatch {
                         }
                     }
                 }, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                // The screen turning on: the lock screen is about to be seen, so its widgets get fresh values.
+                app.registerReceiver(object : BroadcastReceiver() {
+                    override fun onReceive(c: Context, intent: Intent) {
+                        val pending = goAsync()
+                        CoroutineScope(Dispatchers.Default).launch {
+                            try { LockWidget.onScreenOn(app) } finally { pending.finish() }
+                        }
+                    }
+                }, IntentFilter(Intent.ACTION_SCREEN_ON))
                 true
             }.getOrDefault(false)
         }
     }
 
-    /** Redraws the widgets that show the battery; false when none are placed. */
+    /** Redraws the widgets that show the battery, and the lock widgets; false when none are placed. */
     suspend fun redraw(context: Context): Boolean {
         val store = DesignStore(context)
         val manager = GlanceAppWidgetManager(context)
-        var any = false
+        // Lock widgets (they show the battery in Glance, and the rest goes stale too).
+        var any = LockWidget.placedSlots(context).isNotEmpty()
+        if (any) LockWidget.refreshAll(context)
         manager.getGlanceIds(AiWidget::class.java).forEach { id ->
             val design = store.designFor(manager.getAppWidgetId(id))?.design ?: return@forEach
             if (showsBattery(DesignParser.encode(design))) {

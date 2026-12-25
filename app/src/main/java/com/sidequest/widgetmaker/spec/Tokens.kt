@@ -27,6 +27,8 @@ data class Tokens(
         "greeting" to greeting(now.hour),
         "battery" to (battery?.toString() ?: "--"),
         "charging" to if (charging) "Charging" else "",
+        "quote" to Quotes.of(now.toLocalDate()).first,
+        "quote.author" to Quotes.of(now.toLocalDate()).second,
     )
 
     /**
@@ -65,7 +67,7 @@ data class Tokens(
         private val DOWN = Regex("^-\\s*[0-9]")
         private val FEED_PREFIXES = listOf("weather.", "crypto.", "traffic.", "news.", "events.", "calendar.", "health.", "mq.", "music.", "countdown.", "phone.", "battery.", "noop.", "devices.", "map.")
 
-        val NAMES = listOf("date", "day", "month", "dayOfMonth", "year", "greeting", "battery", "charging")
+        val NAMES = listOf("date", "day", "month", "dayOfMonth", "year", "greeting", "battery", "charging", "quote", "quote.author")
 
         fun greeting(hour: Int) = when (hour) {
             in 5..11 -> "Good morning"

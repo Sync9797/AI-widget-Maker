@@ -40,6 +40,7 @@ import com.sidequest.widgetmaker.data.LockStore
 import com.sidequest.widgetmaker.spec.TapAction
 import com.sidequest.widgetmaker.spec.Taps
 import com.sidequest.widgetmaker.ui.TapIntents
+import kotlinx.coroutines.launch
 
 /**
  * A lock screen widget: the design picked for it in the app (see [LockDesign]; Glance picks what matters now), as an
@@ -53,10 +54,14 @@ class LockWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         provideContent {
             val rev = currentState(REV) ?: 0L
-            val (glance, tokens) = remember(rev) {
-                val tokens = AiWidget.currentTokens(context)
-                LockStore(context).designForSlot(slotOf(context, appWidgetId)).show(tokens.values()) to tokens
-            }
+            val (glance, tokens) = remember(rev) { load(context, appWidgetId) }
+            Content(context, glance, tokens)
+        }
+    }
+
+    /** One lock widget's drawing (the same for Glance's updates and for [pushNow]). */
+    @androidx.compose.runtime.Composable
+    private fun Content(context: Context, glance: com.sidequest.widgetmaker.spec.LockGlance, tokens: com.sidequest.widgetmaker.spec.Tokens) {
             val tap = glance.tap?.let { Taps.resolve(it, tokens) }
             val action = when (tap) {
                 null -> null
@@ -80,12 +85,12 @@ class LockWidget : GlanceAppWidget() {
                     Badge(icon, glance.ring, if (glance.ring != null) 32 else 22, density, white, null)
                     Spacer(GlanceModifier.width(8.dp))
                     Column {
-                        Text(glance.title, style = TextStyle(color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                        // With no detail line, a long title (a quote) may take two.
+                        Text(glance.title, style = TextStyle(color = white, fontSize = if (glance.detail == null && glance.title.length > 18) 13.sp else 14.sp, fontWeight = FontWeight.Bold), maxLines = if (glance.detail == null) 2 else 1)
                         glance.detail?.let { Text(it, style = TextStyle(color = soft, fontSize = 12.sp), maxLines = 1) }
                     }
                 }
             }
-        }
     }
 
     /** The icon, inside a gauge of [ring] (0 to 1) when there is one. */
@@ -149,6 +154,7 @@ class LockWidget : GlanceAppWidget() {
             "thermometer" -> R.drawable.icon_thermometer
             "watch" -> R.drawable.icon_watch
             "check" -> R.drawable.icon_check
+            "quote" -> R.drawable.icon_quote
             else -> R.drawable.icon_music
         }
 
@@ -166,14 +172,72 @@ class LockWidget : GlanceAppWidget() {
             manager.getGlanceIds(LockWidget::class.java).map { slotOf(context, manager.getAppWidgetId(it)) }.toSet()
         }.getOrDefault(emptySet())
 
-        /** Redraws every lock screen glance with fresh data. */
+        /** What a lock widget shows now, from fresh values. */
+        private fun load(context: Context, appWidgetId: Int): Pair<com.sidequest.widgetmaker.spec.LockGlance, com.sidequest.widgetmaker.spec.Tokens> {
+            val tokens = AiWidget.currentTokens(context)
+            return LockStore(context).designForSlot(slotOf(context, appWidgetId)).show(tokens.values()) to tokens
+        }
+
+        /**
+         * Redraws every lock widget with fresh values: handed straight to the lock screen (Glance runs its updates as
+         * background work, which Android can hold back for a long time), then through Glance too, to keep it in step.
+         */
         suspend fun refreshAll(context: Context) {
+            val app = context.applicationContext
             runCatching {
-                GlanceAppWidgetManager(context).getGlanceIds(LockWidget::class.java).forEach { id ->
-                    updateAppWidgetState(context, id) { it[REV] = System.nanoTime() }
-                    LockWidget().update(context, id)
+                val manager = GlanceAppWidgetManager(app)
+                val ids = manager.getGlanceIds(LockWidget::class.java)
+                ids.forEach { id -> runCatching { pushNow(app, manager.getAppWidgetId(id)) } }
+                ids.forEach { id ->
+                    updateAppWidgetState(app, id) { it[REV] = System.nanoTime() }
+                    LockWidget().update(app, id)
                 }
             }
+        }
+
+        /** Draws one lock widget now, at each size the lock screen may show it, and hands it over. */
+        @OptIn(androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi::class)
+        private suspend fun pushNow(context: Context, appWidgetId: Int) {
+            val manager = android.appwidget.AppWidgetManager.getInstance(context)
+            val (glance, tokens) = load(context, appWidgetId)
+            val sizes = sizesOf(manager.getAppWidgetOptions(appWidgetId))
+            suspend fun at(size: androidx.compose.ui.unit.DpSize) = androidx.glance.appwidget.GlanceRemoteViews()
+                .compose(context, size) { LockWidget().Content(context, glance, tokens) }.remoteViews
+            val views = if (sizes.size == 1 || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) at(sizes[0])
+            else android.widget.RemoteViews(sizes.associate { android.util.SizeF(it.width.value, it.height.value) to at(it) })
+            manager.updateAppWidget(appWidgetId, views)
+        }
+
+        /** The sizes (dp) the host gave for a widget; a 2x1 if it gave none. */
+        internal fun sizesOf(options: android.os.Bundle): List<androidx.compose.ui.unit.DpSize> {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                @Suppress("DEPRECATION")
+                options.getParcelableArrayList<android.util.SizeF>(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                    ?.filter { it.width > 0 && it.height > 0 }?.distinct()?.takeIf { it.isNotEmpty() }
+                    ?.let { list -> return list.map { androidx.compose.ui.unit.DpSize(it.width.dp, it.height.dp) } }
+            }
+            val minW = options.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val maxH = options.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+            if (minW <= 0 || maxH <= 0) return listOf(androidx.compose.ui.unit.DpSize(140.dp, 60.dp))
+            return listOf(androidx.compose.ui.unit.DpSize(minW.dp, maxH.dp))
+        }
+
+        /** Last time the screen turning on redrew them, so a burst of wakes redraws once. */
+        @Volatile private var lastWake = 0L
+
+        /**
+         * The screen turned on (the lock screen is about to be looked at): redraw the lock widgets, at most once a
+         * minute, and fetch fresh data if it's older than the refresh interval.
+         */
+        suspend fun onScreenOn(context: Context) {
+            val now = System.currentTimeMillis()
+            if (now - lastWake < 60_000) return
+            lastWake = now
+            if (placedSlots(context).isEmpty()) return
+            val feeds = com.sidequest.widgetmaker.feeds.Feeds(context)
+            val age = now - feeds.snapshot().updatedAt
+            if (age > feeds.settings.refreshMinutes.coerceIn(15, 60) * 60_000L) com.sidequest.widgetmaker.feeds.FeedWorker.refreshSoon(context)
+            refreshAll(context)
         }
     }
 }
@@ -181,6 +245,16 @@ class LockWidget : GlanceAppWidget() {
 /** Lock screen widget 1. Each of the three has its own provider, so One UI lists all three and each keeps its design. */
 open class LockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LockWidget()
+
+    /** The lock screen's own periodic update: recompute from fresh values (not the last ones), and keep watching. */
+    override fun onUpdate(context: Context, appWidgetManager: android.appwidget.AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        BatteryWatch.watch(context)
+        val pending = goAsync()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            try { LockWidget.refreshAll(context) } finally { pending.finish() }
+        }
+    }
 }
 
 /** Lock screen widget 2. */

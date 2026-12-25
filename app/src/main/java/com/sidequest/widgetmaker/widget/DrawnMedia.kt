@@ -27,6 +27,21 @@ import kotlin.math.min
 internal object DrawnMedia {
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
+    /** How far toward "playing" the record is out: 1 playing, 0 paused, in between while a change animates. */
+    private fun played(s: Spec): Float {
+        val playing = s.v("music.playing") != null
+        val raw = s.v("music.slide")?.toFloatOrNull()?.coerceIn(0f, 1f) ?: 1f
+        // Eased out: quick at first, gliding to a stop.
+        val t = 1 - (1 - raw) * (1 - raw) * (1 - raw)
+        return if (playing) t else 1 - t
+    }
+
+    /** The play button pressing in during a change: smallest halfway. */
+    private fun press(s: Spec): Float {
+        val t = s.v("music.slide")?.toFloatOrNull() ?: return 1f
+        return 1f - 0.14f * kotlin.math.sin(Math.PI * t.coerceIn(0f, 1f)).toFloat()
+    }
+
     private fun tinted(c: Canvas, bmp: Bitmap?, color: Int, cx: Float, cy: Float, size: Float) {
         bmp ?: return
         c.drawBitmap(bmp, null, RectF(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -66,9 +81,9 @@ internal object DrawnMedia {
         var box = box0
         val sleeve = vinyl && s.art() != null
         if (sleeve) {
-            // The record peeks out of the sleeve to the right: further while playing, tucked in when stored.
-            val out = if (s.v("music.playing") != null) 0.42f else 0.16f
-            val side = min(box0.height(), box0.width() / (1 + out))
+            // The sleeve keeps one size; the record slides out of it to the right while playing and back in when paused.
+            val out = 0.03f + 0.39f * played(s)
+            val side = min(box0.height(), box0.width() / 1.42f)
             box = RectF(box0.left, box0.centerY() - side / 2, box0.left + side, box0.centerY() + side / 2)
             val r = side * 0.47f
             val cx = box.centerX() + side * out
@@ -99,7 +114,7 @@ internal object DrawnMedia {
         // Spread out, but never wider than the room given (the side icons stay inside it).
         val gap = min(max(disc * 0.95f, 40f), (maxW - side) / 2)
         val playing = s.v("music.playing") != null
-        c.drawCircle(cx, cy, disc / 2, fill(s.accent))
+        c.drawCircle(cx, cy, disc / 2 * press(s), fill(s.accent))
         tinted(c, s.icon(if (playing) "pause" else "play"), on(s.accent), cx, cy, disc * 0.48f)
         tinted(c, s.icon("previous"), s.ink, cx - gap, cy, side)
         tinted(c, s.icon("next"), s.ink, cx + gap, cy, side)
@@ -249,8 +264,10 @@ internal object DrawnMedia {
         val gap = if (last) 18f else 30f
         val sleeve = RectF(p, p, w - p - gap, h - p)
         // The record behind, its edge in the gap.
-        val r = sleeve.height() * 0.46f
-        val cx = w - 6 - r
+        // Small enough to hide inside the sleeve when paused.
+        val r = min(sleeve.height() * 0.46f, sleeve.width() * 0.48f)
+        // Out to the widget's edge while playing; paused, it slides mostly back into the sleeve.
+        val cx = if (last) w - 6 - r else (sleeve.right - r - 2) + ((w - 6 - r) - (sleeve.right - r - 2)) * played(s)
         val cy = sleeve.centerY()
         c.drawCircle(cx, cy, r, fill(0xFF141417.toInt()))
         val groove = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 0.8f; color = 0x22FFFFFF }
@@ -283,7 +300,7 @@ internal object DrawnMedia {
             val cyb = sleeve.bottom - 22f
             pen.text(c, pen.fit(title, tw, 15f, Weight.Bold), tx, cyb - 24, 15f, white, Weight.Bold)
             val playing = s.v("music.playing") != null
-            c.drawCircle(sleeve.centerX(), cyb, 16f, fill(white))
+            c.drawCircle(sleeve.centerX(), cyb, 16f * press(s), fill(white))
             tinted(c, s.icon(if (playing) "pause" else "play"), dark, sleeve.centerX(), cyb, 14f)
             val gapX = min(38f, sleeve.width() / 2 - 14)
             tinted(c, s.icon("previous"), white, sleeve.centerX() - gapX, cyb, 16f)

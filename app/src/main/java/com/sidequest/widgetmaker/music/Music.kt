@@ -67,7 +67,14 @@ object Music {
     }
 
     fun values(context: Context): Map<String, String> =
-        MusicMath.values(current(context), hasAccess(context), SystemClock.elapsedRealtime(), lastPlayed(context))
+        MusicMath.values(current(context), hasAccess(context), SystemClock.elapsedRealtime(), lastPlayed(context)) +
+            (slide?.let { mapOf("music.slide" to it.toString()) } ?: emptyMap())
+
+    /** How far the play/pause change has moved (0 to 1) while it animates; null when it's done. */
+    @Volatile private var slide: Float? = null
+
+    /** After a tap on play or pause: what the widget already shows, until this time (the player catches up meanwhile). */
+    @Volatile private var expect: Pair<Boolean, Long>? = null
 
     /** The song that played last, kept after its app closed (when nothing plays now). */
     fun lastPlayed(context: Context): NowPlaying? {
@@ -138,7 +145,7 @@ object Music {
     fun save(context: Context, controller: MediaController?) {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val meta = controller?.metadata
-        val now = controller?.let {
+        val now0 = controller?.let {
             NowPlaying(
                 title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
                 artist = (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty(),
@@ -153,6 +160,9 @@ object Music {
                 durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0,
             )
         }
+        // Just tapped: show what was tapped while the player catches up (sound takes a moment to start or stop).
+        val expected = expect?.takeIf { SystemClock.elapsedRealtime() < it.second }?.first
+        val now = if (expected != null && now0 != null && now0.playing != expected) now0.copy(playing = expected) else now0
         // The session went away: keep its song (and cover, before it's deleted below) as the last played.
         if (now == null) remember(context)
         // Album art can arrive after the track's name (Spotify sends it a moment later), so it's checked on
@@ -164,6 +174,7 @@ object Music {
             if (claimsPlaying(controller) && ticker?.isActive != true) tick(context, true)
             return
         }
+        val wasPlaying = current(context)?.playing
         if (now == null) p.edit().clear().apply() else p.edit()
             .putString("title", now.title).putString("artist", now.artist).putString("album", now.album)
             .putString("package", now.packageName).putString("app", now.appName).putBoolean("playing", now.playing)
@@ -172,7 +183,8 @@ object Music {
         // Kept checking while the session says it plays, even when silent, so sound starting a moment later shows.
         tick(context, claimsPlaying(controller))
         if (claimsPlaying(controller) && now?.playing == false) recheckSoon(context)
-        redrawSoon(context)
+        // Playing turned to paused or back: show it now, with the record sliding; other changes wait for a burst to settle.
+        if (now != null && wasPlaying != null && wasPlaying != now.playing) animate(context) else redrawSoon(context)
     }
 
     /**
@@ -244,14 +256,44 @@ object Music {
         pending?.cancel()
         pending = scope.launch {
             delay(150)
-            val store = com.sidequest.widgetmaker.data.DesignStore(app)
-            val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
-            kotlinx.coroutines.coroutineScope {
-                manager.getGlanceIds(AiWidget::class.java).forEach { id ->
-                    val design = store.designFor(manager.getAppWidgetId(id))?.design ?: return@forEach
-                    if (com.sidequest.widgetmaker.spec.WidgetTheme.playsMusic(design)) launch { AiWidget.refresh(app, id) }
-                }
+            redrawMusic(app, drawnOnly = false)
+        }
+    }
+
+    /** Redraws the widgets that show music now: all of them, or only the drawn players (for animation frames). */
+    private suspend fun redrawMusic(app: Context, drawnOnly: Boolean) {
+        val store = com.sidequest.widgetmaker.data.DesignStore(app)
+        val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
+        kotlinx.coroutines.coroutineScope {
+            manager.getGlanceIds(AiWidget::class.java).forEach { id ->
+                val design = store.designFor(manager.getAppWidgetId(id))?.design ?: return@forEach
+                if (drawnOnly && design.drawn !in setOf("nowPlaying", "musicMini")) return@forEach
+                if (com.sidequest.widgetmaker.spec.WidgetTheme.playsMusic(design)) launch { AiWidget.refresh(app, id) }
             }
+        }
+    }
+
+    private var anim: Job? = null
+
+    /**
+     * Shows a play/pause change at once, as a few quick frames: the drawn players' record slides in or out of its
+     * sleeve and the button presses in. (Widgets can't animate by themselves.) Then the last frame, for all of them.
+     */
+    private fun animate(context: Context) {
+        val app = context.applicationContext
+        pending?.cancel()
+        anim?.cancel()
+        anim = scope.launch {
+            try {
+                for (f in floatArrayOf(0.2f, 0.4f, 0.6f, 0.8f)) {
+                    slide = f
+                    redrawMusic(app, drawnOnly = true)
+                    delay(30)
+                }
+            } finally {
+                slide = null
+            }
+            redrawMusic(app, drawnOnly = false)
         }
     }
 
@@ -305,7 +347,12 @@ object Music {
         if (c != null) {
             val t = c.transportControls
             when (command) {
-                "toggle" -> if (c.playbackState?.state == PlaybackState.STATE_PLAYING) t.pause() else t.play()
+                "toggle" -> {
+                    // What the widget shows decides: pause if it shows playing, else play. It changes right away.
+                    val shown = current(context)?.playing ?: claimsPlaying(c)
+                    if (shown) t.pause() else t.play()
+                    showNow(context, !shown)
+                }
                 "next" -> t.skipToNext()
                 "prev" -> t.skipToPrevious()
             }
@@ -322,6 +369,17 @@ object Music {
         audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_DOWN, code, 0))
         audio.dispatchMediaKeyEvent(KeyEvent(time, time, KeyEvent.ACTION_UP, code, 0))
         recheckSoon(context)
+    }
+
+    /** Shows [playing] on the widgets now, before the player says so (it's held for a few seconds while it catches up). */
+    private fun showNow(context: Context, playing: Boolean) {
+        expect = playing to SystemClock.elapsedRealtime() + 3_000
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (p.getString("package", null) == null) return
+        p.edit().putBoolean("playing", playing).putLong("position", current(context)?.let { MusicMath.position(it, SystemClock.elapsedRealtime()) } ?: 0)
+            .putLong("updatedAt", SystemClock.elapsedRealtime()).apply()
+        tick(context, playing)
+        animate(context)
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.sidequest.widgetmaker
 
 import com.sidequest.widgetmaker.widget.DrawnArt
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +41,19 @@ class DrawnTapsTest {
         org.junit.Assert.assertNull(DrawnArt.draw("smartStack", playing))
         val soon = DrawnArt.Spec(200, 200, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000, mapOf("music.playing" to "yes", "calendar.soon" to "yes", "calendar.1" to "Dentist"))
         org.junit.Assert.assertNotNull(DrawnArt.draw("smartStack", soon))
+    }
+
+    @Test
+    fun playPauseFramesKeepTheControlsInPlace() {
+        val art = android.graphics.Bitmap.createBitmap(300, 300, android.graphics.Bitmap.Config.ARGB_8888)
+        listOf(170 to 80, 170 to 170, 300 to 230, 350 to 170, 170 to 340).forEach { (w, h) ->
+            fun taps(slide: String?) = DrawnArt.Spec(w, h, 1f, 1f, 0xFF000000.toInt(), 0xB3000000.toInt(), 0x33000000,
+                mapOf("music.title" to "Song") + (slide?.let { mapOf("music.slide" to it) } ?: emptyMap()), art = { art })
+                .also { DrawnArt.draw("nowPlaying", it) }.taps.map { it.tap to it.area }
+            // Mid-change frames are drawn, and every button stays where the last frame puts it.
+            assertEquals("${w}x$h", taps(null), taps("0.3"))
+            assertEquals("${w}x$h", taps(null), taps("0.6"))
+        }
     }
 
     @Test

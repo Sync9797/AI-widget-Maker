@@ -35,7 +35,8 @@ data class LockDesign(
             icon = iconFor(all),
             short = short,
             title = title,
-            detail = fill(detail, all)?.ifBlank { null },
+            // A quote on the lock screen goes without its author, so more of its words fit.
+            detail = if ("{quote}" in this.title) null else fill(detail, all)?.ifBlank { null },
             tap = tap.ifBlank { null },
             ring = ringValue?.let { (it / 100f).coerceIn(0f, 1f) },
         )
@@ -68,7 +69,7 @@ data class LockDesign(
             LockDesign("charge", "Charge", "bolt", "{health.charge}", "Charge {health.charge}%", "{health.charge.label}", ring = "{health.charge}", tap = "health"),
             LockDesign("effort", "Effort", "steps", "{health.effort}", "Effort {health.effort}", "Today", ring = "{health.effort.pct}", tap = "health"),
             LockDesign("rest", "Rest", "moon", "{health.rest}", "Rest {health.rest}%", "{health.sleep} asleep", ring = "{health.rest}", tap = "health"),
-            LockDesign("quote", "Reformed quote", "quote", "", "{quote}", "{quote.author}"),
+            LockDesign("quote", "Reformed quote", "quote", "", "{quote}", ""),
             LockDesign("missed", "Missed notifications", "bell", "{notify.count} || 0", "{notify.new} || {notify.empty}", "{notify.1.line}", tap = "{notify.1.open}"),
         )
 

@@ -56,12 +56,15 @@ class LockSlotsTest {
         org.junit.Assert.assertNotEquals(Q.of(t), Q.of(t.plusHours(1)))
         // Every quote comes round once before any repeats.
         assertEquals(Q.ALL.toSet(), (0 until Q.ALL.size).map { Q.of(t.plusHours(it.toLong())) }.toSet())
-        // Short enough for three lines of a lock widget.
+        // Short enough for the lines of a lock widget.
         Q.ALL.forEach { (quote, _) -> org.junit.Assert.assertTrue(quote, quote.length <= 95) }
         val quote = LockDesign.PRESETS.first { it.id == "quote" }
         val shown = quote.show(mapOf("quote" to "Know thyself", "quote.author" to "Socrates"))
         assertEquals("Know thyself", shown.title)
-        assertEquals("Socrates", shown.detail)
+        assertEquals(null, shown.detail)
+        // A quote design made with its author still shows none on the lock screen.
+        val made = LockDesign("q", "Mine", "quote", "", "{quote}", "{quote.author}")
+        assertEquals(null, made.show(mapOf("quote" to "Know thyself", "quote.author" to "Socrates")).detail)
     }
 
     @Test

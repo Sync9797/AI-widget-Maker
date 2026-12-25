@@ -42,6 +42,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
@@ -88,6 +89,7 @@ enum class Page(val label: String, val title: String, val icon: ImageVector) {
     Create("Create", "AI Creator", Icons.Filled.Create),
     Active("Active", "Active widgets", Icons.Filled.CheckCircle),
     Mine("Mine", "Your designs", Icons.Filled.Favorite),
+    Lock("Lock", "Lock screen", Icons.Filled.Lock),
     Settings("Settings", "Settings", Icons.Filled.Settings),
 }
 
@@ -207,6 +209,7 @@ private fun SectionContent(section: Page, state: MakerState, viewModel: MakerVie
         Page.Widgets -> Sheet(section, columns) { WidgetsItems(state, viewModel) }
         Page.Active -> Sheet(section, columns) { ActiveItems(state, viewModel, onGo) }
         Page.Mine -> Sheet(section, columns) { MineItems(state, viewModel, onGo) }
+        Page.Lock -> Sheet(section, columns) { LockItems() }
         Page.Settings -> SettingsContent(viewModel, state, columns, header = { SectionHeader(Page.Settings) })
     }
 }

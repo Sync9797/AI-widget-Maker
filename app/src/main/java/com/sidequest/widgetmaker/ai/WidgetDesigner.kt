@@ -47,11 +47,15 @@ class WidgetDesigner(apiKey: String) {
             }
         }
 
-    private fun ask(request: String, retry: Pair<String, String>?): String {
+    /** A lock screen design from [description] ([LockDesign] JSON, checked by the caller). */
+    suspend fun lockDesign(description: String, dataSources: String = ""): String =
+        withContext(Dispatchers.IO) { ask(LockPrompts.request(description, dataSources), retry = null, system = LockPrompts.SYSTEM) }
+
+    private fun ask(request: String, retry: Pair<String, String>?, system: String = Prompts.SYSTEM): String {
         val params = MessageCreateParams.builder()
             .model(MODEL)
             .maxTokens(8000L)
-            .system(Prompts.SYSTEM)
+            .system(system)
             // A widget layout is a small, well-specified job: medium effort is quick and plenty.
             .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.MEDIUM).build())
             // If a request is declined by a safety check, let the API retry it on a fallback model.

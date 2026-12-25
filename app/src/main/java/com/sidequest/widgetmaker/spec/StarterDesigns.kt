@@ -1124,7 +1124,7 @@ internal object StarterDesigns {
               {"type":"spacer","size":24},
               ${meter("Memory", "{phone.ram}", "{phone.ramPct}")},
               {"type":"spacer","size":16},
-              ${meter("Storage", "{phone.storage}", "{phone.storagePct}")}]}]}"""),
+              ${meter("Storage", "{phone.storage}", "{phone.storagePct}")}]}]}""", ""","drawn":"battery""""),
         ),
         Triple(
             "Battery fill", "The widget fills up with your charge.",
@@ -1160,7 +1160,7 @@ internal object StarterDesigns {
               {"type":"row","verticalAlign":"top","children":[${gapped(listOf(deviceRing(3), deviceRing(4)), 8)}]}]},
              {"type":"column","show":{"minWidth":300,"minHeight":250},"children":[
               {"type":"spacer","size":12},
-              {"type":"row","verticalAlign":"top","children":[${gapped(listOf(deviceRing(5), deviceRing(6), deviceRing(7), deviceRing(8)), 8)}]}]}]}"""),
+              {"type":"row","verticalAlign":"top","children":[${gapped(listOf(deviceRing(5), deviceRing(6), deviceRing(7), deviceRing(8)), 8)}]}]}]}""", ""","drawn":"deviceRings""""),
         ),
 
         Triple(
@@ -1178,7 +1178,7 @@ internal object StarterDesigns {
               ${phoneBar("memory", "{phone.ramPct}", "{phone.ramPct}%", FULLER_WORSE)},
               ${phoneBar("storage", "{phone.storagePct}", "{phone.storageFree}", FULLER_WORSE)},
               ${phoneBar("thermometer", "{battery.tempPct}", "{battery.temp}", """"levels":[{"from":0,"color":"#FF4CD964"},{"from":60,"color":"#FFFFB74D"},{"from":77,"color":"#FFFF5C5C"}]""")},
-              ${phoneBar("battery", "{battery}", "{battery}%", DEVICE_LEVELS, "\"minHeight\":200")}]}]}"""),
+              ${phoneBar("battery", "{battery}", "{battery}%", DEVICE_LEVELS, "\"minHeight\":200")}]}]}""", ""","drawn":"phoneHealth""""),
         ),
 
         // Notifications

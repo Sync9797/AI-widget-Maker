@@ -24,7 +24,7 @@ class DrawnTapsTest {
 
     @Test
     fun tapAreasStayInsideTheWidget() {
-        listOf("upcoming", "monthAgenda", "date", "briefing", "briefingList", "smartStack", "nowPlaying", "musicMini", "notifications", "commute", "news", "events").forEach { name ->
+        listOf("upcoming", "monthAgenda", "date", "briefing", "briefingList", "smartStack", "nowPlaying", "musicMini", "notifications", "commute", "news", "events", "battery", "deviceRings", "phoneHealth").forEach { name ->
             listOf(170 to 80, 170 to 170, 170 to 340, 350 to 170, 350 to 350).forEach { (w, h) ->
                 val s = spec(w, h)
                 DrawnArt.draw(name, s)

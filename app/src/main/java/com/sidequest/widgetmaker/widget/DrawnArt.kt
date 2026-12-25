@@ -108,6 +108,9 @@ object DrawnArt {
         "commute" to "the drive time big, a lane colored by traffic, then the next event and the weather when tall",
         "news" to "the lead local headline big, then more headlines as rows",
         "events" to "the next event nearby big with when and where, then more as rows with day tiles",
+        "battery" to "the phone's battery big with a battery cell filled to it, time left, and memory, storage and heat when tall",
+        "deviceRings" to "each device's battery as a ring with its icon and % inside and its name under it",
+        "phoneHealth" to "memory, storage, heat and battery as rows with bars (rings when wide and short)",
     )
 
     /** Drawings that show the album art. */
@@ -168,6 +171,9 @@ object DrawnArt {
             "commute" -> DrawnFeeds.commute(c, spec, pen)
             "news" -> DrawnFeeds.news(c, spec, pen)
             "events" -> DrawnFeeds.events(c, spec, pen)
+            "battery" -> DrawnPower.battery(c, spec, pen)
+            "deviceRings" -> DrawnPower.deviceRings(c, spec, pen)
+            "phoneHealth" -> DrawnPower.phoneHealth(c, spec, pen)
         }
         return out
     }

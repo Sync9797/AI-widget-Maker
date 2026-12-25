@@ -3,9 +3,10 @@ package com.sidequest.widgetmaker.spec
 /**
  * What the lock screen glance shows: the one thing that matters now, in order: the song playing, an event about to
  * start, rain on the way, a low or charging battery, else the weather (or the date before any weather has loaded).
- * [short] is the 1x1's value; [title] and [detail] are the 2x1's lines; [tap] is a tap as [Taps.resolve] reads it.
+ * [short] is the 1x1's value; [title] and [detail] are the 2x1's lines; [tap] is a tap as [Taps.resolve] reads it;
+ * [ring], 0 to 1, is drawn as a gauge round the icon.
  */
-data class LockGlance(val icon: String, val short: String, val title: String, val detail: String?, val tap: String?) {
+data class LockGlance(val icon: String, val short: String, val title: String, val detail: String?, val tap: String?, val ring: Float? = null) {
     companion object {
         /** Rain at least this likely counts as worth a look. */
         const val RAIN = 30

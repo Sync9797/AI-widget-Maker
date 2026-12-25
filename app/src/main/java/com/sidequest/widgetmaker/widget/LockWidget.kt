@@ -36,24 +36,26 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.sidequest.widgetmaker.R
 import com.sidequest.widgetmaker.music.MusicControlReceiver
-import com.sidequest.widgetmaker.spec.LockGlance
+import com.sidequest.widgetmaker.data.LockStore
 import com.sidequest.widgetmaker.spec.TapAction
 import com.sidequest.widgetmaker.spec.Taps
 import com.sidequest.widgetmaker.ui.TapIntents
 
 /**
- * The lock screen glance: one thing that matters now (see [LockGlance]), as an icon and a value at 1x1 or an icon
+ * A lock screen widget: the design picked for it in the app (see [LockDesign]; Glance picks what matters now), as an
+ * icon and a value at 1x1 or an icon
  * and two lines at 2x1. White on nothing, so One UI can tint it to the lock clock's color.
  */
 class LockWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         provideContent {
             val rev = currentState(REV) ?: 0L
             val (glance, tokens) = remember(rev) {
                 val tokens = AiWidget.currentTokens(context)
-                LockGlance.pick(tokens.values()) to tokens
+                LockStore(context).designFor(appWidgetId).show(tokens.values()) to tokens
             }
             val tap = glance.tap?.let { Taps.resolve(it, tokens) }
             val action = when (tap) {
@@ -65,16 +67,17 @@ class LockWidget : GlanceAppWidget() {
             val white = ColorProvider(Color.White)
             val soft = ColorProvider(Color(0xD9FFFFFF))
             val icon = iconFor(glance.icon)
+            val density = context.resources.displayMetrics.density
             if (LocalSize.current.width < 100.dp) {
-                // 1x1: the icon over its value.
+                // 1x1: the icon (in its ring, for a score) over its value.
                 Column(base, verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(ImageProvider(icon), glance.title, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(white))
+                    Badge(icon, glance.ring, if (glance.ring != null) 30 else 20, density, white, glance.title)
                     if (glance.short.isNotEmpty()) Text(glance.short, style = TextStyle(color = white, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 }
             } else {
                 // 2x1: the icon beside a bold line and a soft one.
                 Row(base.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(ImageProvider(icon), null, GlanceModifier.size(22.dp), colorFilter = ColorFilter.tint(white))
+                    Badge(icon, glance.ring, if (glance.ring != null) 32 else 22, density, white, null)
                     Spacer(GlanceModifier.width(8.dp))
                     Column {
                         Text(glance.title, style = TextStyle(color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
@@ -85,10 +88,40 @@ class LockWidget : GlanceAppWidget() {
         }
     }
 
+    /** The icon, inside a gauge of [ring] (0 to 1) when there is one. */
+    @androidx.compose.runtime.Composable
+    private fun Badge(icon: Int, ring: Float?, sizeDp: Int, density: Float, tint: ColorProvider, description: String?) {
+        if (ring == null) {
+            Image(ImageProvider(icon), description, GlanceModifier.size(sizeDp.dp), colorFilter = ColorFilter.tint(tint))
+            return
+        }
+        androidx.glance.layout.Box(GlanceModifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
+            Image(ImageProvider(ringBitmap(ring, sizeDp, density)), description, GlanceModifier.size(sizeDp.dp))
+            Image(ImageProvider(icon), null, GlanceModifier.size((sizeDp * 0.5f).dp), colorFilter = ColorFilter.tint(tint))
+        }
+    }
+
     companion object {
         private val REV = longPreferencesKey("lock_rev")
 
-        private fun iconFor(name: String) = when (name) {
+        /** A white gauge: a faint full track and the filled part from the top, clockwise. */
+        fun ringBitmap(fraction: Float, sizeDp: Int, density: Float): android.graphics.Bitmap {
+            val px = (sizeDp * density).toInt().coerceAtLeast(8)
+            val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            val stroke = 3f * density
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE; strokeWidth = stroke; strokeCap = android.graphics.Paint.Cap.ROUND
+            }
+            val box = android.graphics.RectF(stroke / 2, stroke / 2, px - stroke / 2, px - stroke / 2)
+            paint.color = 0x59FFFFFF
+            c.drawOval(box, paint)
+            paint.color = android.graphics.Color.WHITE
+            if (fraction > 0f) c.drawArc(box, -90f, 360f * fraction.coerceIn(0.02f, 1f), false, paint)
+            return bmp
+        }
+
+        fun iconFor(name: String) = when (name) {
             "pause" -> R.drawable.icon_pause
             "calendar" -> R.drawable.icon_calendar
             "umbrella" -> R.drawable.icon_umbrella
@@ -96,8 +129,34 @@ class LockWidget : GlanceAppWidget() {
             "battery" -> R.drawable.icon_battery
             "cloud" -> R.drawable.icon_cloud
             "sun" -> R.drawable.icon_sun
+            "rain" -> R.drawable.icon_rain
+            "snow" -> R.drawable.icon_snow
+            "storm" -> R.drawable.icon_storm
+            "heart" -> R.drawable.icon_heart
+            "flame" -> R.drawable.icon_flame
+            "moon" -> R.drawable.icon_moon
+            "bell" -> R.drawable.icon_bell
+            "coin" -> R.drawable.icon_coin
+            "steps" -> R.drawable.icon_steps
+            "star" -> R.drawable.icon_star
+            "sparkle" -> R.drawable.icon_sparkle
+            "smile" -> R.drawable.icon_smile
+            "phone" -> R.drawable.icon_phone
+            "car" -> R.drawable.icon_car
+            "pin" -> R.drawable.icon_pin
+            "news" -> R.drawable.icon_news
+            "ticket" -> R.drawable.icon_ticket
+            "thermometer" -> R.drawable.icon_thermometer
+            "watch" -> R.drawable.icon_watch
+            "check" -> R.drawable.icon_check
             else -> R.drawable.icon_music
         }
+
+        /** The placed lock screen widgets' ids. */
+        suspend fun placed(context: Context): List<Int> = runCatching {
+            val manager = GlanceAppWidgetManager(context)
+            manager.getGlanceIds(LockWidget::class.java).map { manager.getAppWidgetId(it) }
+        }.getOrDefault(emptyList())
 
         /** Redraws every lock screen glance with fresh data. */
         suspend fun refreshAll(context: Context) {
@@ -113,4 +172,10 @@ class LockWidget : GlanceAppWidget() {
 
 class LockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LockWidget()
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        val store = LockStore(context)
+        appWidgetIds.forEach(store::forget)
+    }
 }

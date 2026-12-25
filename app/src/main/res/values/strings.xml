@@ -11,6 +11,6 @@
     <string name="widget_name_shortcut">AI shortcut</string>
     <string name="widget_description_shortcut">1×1: opens Claude or Gemini.</string>
     <string name="widget_description_large">Large (4×4): everything a design can show.</string>
-    <string name="lock_widget_name">Lock screen glance</string>
-    <string name="lock_widget_description">What matters now: the song playing, your next event, rain or the weather.</string>
+    <string name="lock_widget_name">Lock screen widget</string>
+    <string name="lock_widget_description">Shows the lock design you pick in AI Widget Maker: weather, XRP, heart rate, Charge, Rest, Stress, missed notifications, Glance or your own.</string>
 </resources>

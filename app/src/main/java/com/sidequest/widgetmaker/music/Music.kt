@@ -67,11 +67,7 @@ object Music {
     }
 
     fun values(context: Context): Map<String, String> =
-        MusicMath.values(current(context), hasAccess(context), SystemClock.elapsedRealtime(), lastPlayed(context)) +
-            (slide?.let { mapOf("music.slide" to it.toString()) } ?: emptyMap())
-
-    /** How far the play/pause change has moved (0 to 1) while it animates; null when it's done. */
-    @Volatile private var slide: Float? = null
+        MusicMath.values(current(context), hasAccess(context), SystemClock.elapsedRealtime(), lastPlayed(context))
 
     /** After a tap on play or pause: what the widget already shows, until this time (the player catches up meanwhile). */
     @Volatile private var expect: Pair<Boolean, Long>? = null
@@ -256,20 +252,27 @@ object Music {
         pending?.cancel()
         pending = scope.launch {
             delay(150)
+            // Shown at once, then Glance's own update follows in step.
+            runCatching { AiWidget.pushNow(app, musicWidgets(app, drawnOnly = false)) }
             redrawMusic(app, drawnOnly = false)
         }
     }
 
-    /** Redraws the widgets that show music now: all of them, or only the drawn players (for animation frames). */
-    private suspend fun redrawMusic(app: Context, drawnOnly: Boolean) {
+    /** The ids of the widgets that show music: all of them, or only the drawn players. */
+    private suspend fun musicWidgets(app: Context, drawnOnly: Boolean): List<Int> {
         val store = com.sidequest.widgetmaker.data.DesignStore(app)
         val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
+        return manager.getGlanceIds(AiWidget::class.java).map { manager.getAppWidgetId(it) }.filter { id ->
+            val design = store.designFor(id)?.design ?: return@filter false
+            (!drawnOnly || design.drawn in setOf("nowPlaying", "musicMini")) && com.sidequest.widgetmaker.spec.WidgetTheme.playsMusic(design)
+        }
+    }
+
+    /** Glance's own update of the widgets that show music (kept in step after a direct drawing). */
+    private suspend fun redrawMusic(app: Context, drawnOnly: Boolean) {
+        val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
         kotlinx.coroutines.coroutineScope {
-            manager.getGlanceIds(AiWidget::class.java).forEach { id ->
-                val design = store.designFor(manager.getAppWidgetId(id))?.design ?: return@forEach
-                if (drawnOnly && design.drawn !in setOf("nowPlaying", "musicMini")) return@forEach
-                if (com.sidequest.widgetmaker.spec.WidgetTheme.playsMusic(design)) launch { AiWidget.refresh(app, id) }
-            }
+            musicWidgets(app, drawnOnly).forEach { id -> launch { AiWidget.refresh(app, manager.getGlanceIdBy(id)) } }
         }
     }
 
@@ -284,15 +287,11 @@ object Music {
         pending?.cancel()
         anim?.cancel()
         anim = scope.launch {
-            try {
-                for (f in floatArrayOf(0.2f, 0.4f, 0.6f, 0.8f)) {
-                    slide = f
-                    redrawMusic(app, drawnOnly = true)
-                    delay(30)
-                }
-            } finally {
-                slide = null
-            }
+            // The drawn players get the frames, straight to the launcher; then every music widget gets the final drawing.
+            val drawn = musicWidgets(app, drawnOnly = true)
+            val frames = listOf(0.2f, 0.4f, 0.6f, 0.8f).map { mapOf("music.slide" to it.toString()) }
+            runCatching { AiWidget.pushNow(app, drawn, frames, gapMs = 30) }
+            runCatching { AiWidget.pushNow(app, musicWidgets(app, drawnOnly = false) - drawn.toSet()) }
             redrawMusic(app, drawnOnly = false)
         }
     }

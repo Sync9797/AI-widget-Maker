@@ -111,17 +111,7 @@ class AiWidget : GlanceAppWidget() {
             // this widget's revision: a new shape, look, theme or data shows at once.
             val rev = currentState(REV) ?: 0L
             val inputs = remember(rev) { Inputs.load(context, appWidgetId) }
-            val saved = inputs.saved
-            val tokens = inputs.tokens
-            if (saved == null) {
-                EmptyWidget(GlanceModifier.clickable(actionStartActivity<MainActivity>()))
-            } else {
-                // The widget as a whole opens the app for what it shows (or this app, if nothing fits).
-                // It goes through the tap screen, which also learns where the widget is (for the One UI blur).
-                val whole = Taps.forWidget(saved.design)?.let { Taps.resolve(it, tokens) }
-                val open = TapIntents.root(context, appWidgetId, whole)
-                DesignWidget(saved.design, tokens, inputs.theme, inputs.look, inputs.shape, inputs.onScreen, open, inputs.art, inputs.tappedOnce, inputs.sizes)
-            }
+            WidgetContent(context, appWidgetId, inputs)
         }
     }
 
@@ -132,6 +122,33 @@ class AiWidget : GlanceAppWidget() {
         /** Redraws every placed widget with fresh settings and data. */
         suspend fun refreshAll(context: Context) {
             GlanceAppWidgetManager(context).getGlanceIds(AiWidget::class.java).forEach { refresh(context, it) }
+        }
+
+        /**
+         * Draws these widgets now and hands them straight to the launcher, skipping Glance's queue (it runs updates
+         * as background work, which Android can hold for seconds, and merges quick ones). For music: a pause shows at
+         * once, and each frame of [frames] (values laid over the widget's own, such as the record's slide) shows on
+         * its own, [gapMs] apart, before the final drawing. Glance's own refresh should follow, to stay in step.
+         */
+        @OptIn(androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi::class)
+        suspend fun pushNow(context: Context, appWidgetIds: List<Int>, frames: List<Map<String, String>> = emptyList(), gapMs: Long = 0): Int {
+            if (appWidgetIds.isEmpty()) return 0
+            val manager = AppWidgetManager.getInstance(context)
+            val loaded = appWidgetIds.map { it to Inputs.load(context, it) }
+            suspend fun draw(id: Int, inputs: Inputs) {
+                val sizes = inputs.sizes.ifEmpty { return }
+                suspend fun at(w: Int, h: Int) = androidx.glance.appwidget.GlanceRemoteViews()
+                    .compose(context, androidx.compose.ui.unit.DpSize(w.dp, h.dp)) { WidgetContent(context, id, inputs) }.remoteViews
+                val views = if (sizes.size == 1 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) at(sizes[0].first, sizes[0].second)
+                else android.widget.RemoteViews(sizes.distinct().associate { (w, h) -> android.util.SizeF(w.toFloat(), h.toFloat()) to at(w, h) })
+                manager.updateAppWidget(id, views)
+            }
+            for (extra in frames) {
+                loaded.forEach { (id, inputs) -> runCatching { draw(id, inputs.with(extra)) } }
+                kotlinx.coroutines.delay(gapMs)
+            }
+            // How many got their final drawing.
+            return loaded.count { (id, inputs) -> runCatching { draw(id, inputs) }.onFailure { android.util.Log.w("AiWidget", "Direct drawing failed", it) }.isSuccess && inputs.sizes.isNotEmpty() }
         }
 
         suspend fun refresh(context: Context, id: GlanceId) {
@@ -356,6 +373,10 @@ private class Inputs(
     /** Every size the launcher may show the widget at (dp), one for each way the screen turns. */
     val sizes: List<Pair<Int, Int>>,
 ) {
+    /** The same, with [extra] values laid over its own (an animation frame). */
+    fun with(extra: Map<String, String>) =
+        if (extra.isEmpty()) this else Inputs(saved, tokens.copy(feeds = tokens.feeds + extra), theme, look, shape, onScreen, art, tappedOnce, sizes)
+
     companion object {
         fun load(context: Context, appWidgetId: Int): Inputs {
             val store = DesignStore(context)
@@ -405,6 +426,22 @@ private class Inputs(
             is RowNode -> node.children.any(::usesArt)
             else -> false
         }
+    }
+}
+
+/** One widget's drawing, from what it loaded: the same for Glance's own updates and for [AiWidget.pushNow]. */
+@Composable
+private fun WidgetContent(context: Context, appWidgetId: Int, inputs: Inputs) {
+    val saved = inputs.saved
+    val tokens = inputs.tokens
+    if (saved == null) {
+        EmptyWidget(GlanceModifier.clickable(actionStartActivity<MainActivity>()))
+    } else {
+        // The widget as a whole opens the app for what it shows (or this app, if nothing fits).
+        // It goes through the tap screen, which also learns where the widget is (for the One UI blur).
+        val whole = Taps.forWidget(saved.design)?.let { Taps.resolve(it, tokens) }
+        val open = TapIntents.root(context, appWidgetId, whole)
+        DesignWidget(saved.design, tokens, inputs.theme, inputs.look, inputs.shape, inputs.onScreen, open, inputs.art, inputs.tappedOnce, inputs.sizes)
     }
 }
 

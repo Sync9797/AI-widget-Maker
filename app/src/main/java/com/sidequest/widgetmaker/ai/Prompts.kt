@@ -157,15 +157,15 @@ the color of the highest step the number reaches (red/yellow/green Charge, red l
 rain chances). These keep their colors in every widget style.
 
 Text can include these live values, written in braces: ${Tokens.NAMES.joinToString(", ") { "{$it}" }}.
-{greeting} is "Good morning/afternoon/evening/night"; {quote} is a short saying that changes each day
-and {quote.author} who said it (never write a quote into the design: it would never change); {battery} is the percentage without the
+{greeting} is "Good morning/afternoon/evening/night"; {quote} is a quote from a Reformed theologian or
+confession that changes each hour (up to about 90 characters) and {quote.author} who said it (never write a quote into the design: it would never change); {battery} is the percentage without the
 % sign; {charging} is "Charging" or empty. Battery widgets redraw within a few minutes of a change
 (at once while the app runs); the rest refresh every 15 to 60 minutes, so they suit dates and
 greetings, not the time.
 
 Live data from the internet (refreshed every 15 to 60 minutes, as set in Settings; each request says which are set up):
 - Weather: {weather.temp} "18°", {weather.feelsLike}, {weather.high}, {weather.low},
-  {weather.condition} "Partly cloudy", {weather.rain} "40%" (chance today), {weather.wind} "9 mph",
+  {weather.condition} "Partly cloudy", {weather.rain} "40%" (the chance in the next 12 hours), {weather.wind} "9 mph",
   {weather.place} the town name. The icon "weather" shows the current conditions.
   {weather.outlook} "Rain possible tonight" (the next 12 hours, in words).
   {weather.event}: the same, but only when rain, snow or storms are coming (empty on a dry day): show it with
@@ -178,6 +178,8 @@ Live data from the internet (refreshed every 15 to 60 minutes, as set in Setting
   Show forecasts as a row of small columns (time, live icon, temp), only at bigger sizes.
 - Crypto, for each coin the user tracks (SYMBOL is like BTC): {crypto.SYMBOL.price} "$97,412",
   {crypto.SYMBOL.change} "+2.4%" (24 hours). Use trendOf on the change (and the price) text.
+  {crypto.SYMBOL.days} is the past 7 days' prices, oldest first, as a series for a chart (like
+  {"type":"chart","series":"{crypto.XRP.days}"}), and {crypto.SYMBOL.week} "+5.1%" the change over them.
 - Traffic: {traffic.commute} "24 min" (home to work in the morning, back home from noon),
   {traffic.delay} "+6 min" or "No delays", {traffic.distance} "12.3 mi", {traffic.to} "Work" or "Home".
 - Local news: {news.1} to {news.5} headlines, and {news.1.source} etc. Headlines are long:

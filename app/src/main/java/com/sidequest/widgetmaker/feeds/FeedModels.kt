@@ -31,6 +31,8 @@ data class FeedSettings(
     val work: Place? = null,
     /** Traffic from where the phone is: home to work when you're home, else from where you are to home. */
     val followLocation: Boolean = false,
+    /** Weather for where the phone is (the saved town when it can't tell). */
+    val weatherHere: Boolean = false,
 
     /** News search; blank means news about your town. */
     val newsTopic: String = "",

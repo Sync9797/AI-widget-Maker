@@ -49,10 +49,15 @@ class LockSlotsTest {
     }
 
     @Test
-    fun theQuoteChangesEachDayAndHoldsAllDay() {
-        val d = java.time.LocalDate.of(2026, 12, 25)
-        assertEquals(com.sidequest.widgetmaker.spec.Quotes.of(d), com.sidequest.widgetmaker.spec.Quotes.of(d))
-        org.junit.Assert.assertNotEquals(com.sidequest.widgetmaker.spec.Quotes.of(d), com.sidequest.widgetmaker.spec.Quotes.of(d.plusDays(1)))
+    fun theQuoteChangesEachHourAndVisitsAll() {
+        val Q = com.sidequest.widgetmaker.spec.Quotes
+        val t = java.time.LocalDateTime.of(2026, 12, 25, 9, 0)
+        assertEquals(Q.of(t), Q.of(t.plusMinutes(59)))
+        org.junit.Assert.assertNotEquals(Q.of(t), Q.of(t.plusHours(1)))
+        // Every quote comes round once before any repeats.
+        assertEquals(Q.ALL.toSet(), (0 until Q.ALL.size).map { Q.of(t.plusHours(it.toLong())) }.toSet())
+        // Short enough for three lines of a lock widget.
+        Q.ALL.forEach { (quote, _) -> org.junit.Assert.assertTrue(quote, quote.length <= 95) }
         val quote = LockDesign.PRESETS.first { it.id == "quote" }
         val shown = quote.show(mapOf("quote" to "Know thyself", "quote.author" to "Socrates"))
         assertEquals("Know thyself", shown.title)

@@ -258,4 +258,21 @@ class FeedParsersTest {
         assertEquals(false, tokens.trend("{crypto.ETH.change}"))
         assertEquals(null, tokens.trend("{crypto.SOL.change}"))
     }
+
+    @Test
+    fun cryptoHistoryIsAWeekForACharts() {
+        val body = """{"prices":[[1,0.80],[2,0.70],[3,0.75],[4,0.78],[5,0.82],[6,0.79],[7,0.81],[8,0.88]]}"""
+        val out = FeedParsers.cryptoHistory(body, "XRP")
+        // The last 7, oldest first, as parts of the highest (0.88).
+        org.junit.Assert.assertEquals("7955,8523,8864,9318,8977,9205,10000", out["crypto.XRP.days"])
+        org.junit.Assert.assertEquals("+10.0%", out["crypto.XRP.week"])
+        org.junit.Assert.assertEquals(emptyMap<String, String>(), FeedParsers.cryptoHistory("""{"prices":[]}""", "XRP"))
+    }
+
+    @Test
+    fun photonReverseGivesTheTown() {
+        val body = """{"features":[{"properties":{"name":"Main St","city":"Lynchburg","state":"Virginia"}}]}"""
+        org.junit.Assert.assertEquals("Lynchburg", FeedParsers.photonTown(body))
+        org.junit.Assert.assertNull(FeedParsers.photonTown("""{"features":[]}"""))
+    }
 }

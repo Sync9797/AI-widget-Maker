@@ -100,6 +100,8 @@ data class SourcesForm(
     val work: String,
     /** Traffic from where the phone is. */
     val followLocation: Boolean = false,
+    /** Weather from where the phone is. */
+    val weatherHere: Boolean = false,
     val newsTopic: String,
     val hideObituaries: Boolean,
     val mutedWords: String,
@@ -124,6 +126,7 @@ data class SourcesForm(
             home = s.home?.name.orEmpty(),
             work = s.work?.name.orEmpty(),
             followLocation = s.followLocation,
+            weatherHere = s.weatherHere,
             newsTopic = s.newsTopic,
             hideObituaries = s.hideObituaries,
             mutedWords = s.mutedWords.joinToString(", "),
@@ -529,6 +532,7 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
                 calendar = form.calendar,
                 hiddenCalendars = form.hiddenCalendars,
                 followLocation = form.followLocation,
+                weatherHere = form.weatherHere,
                 health = form.health,
                 stepGoal = form.stepGoal.trim().replace(",", "").toIntOrNull()?.coerceIn(500, 100_000) ?: 8000,
                 monsterQuest = form.monsterQuest,

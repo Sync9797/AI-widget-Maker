@@ -62,12 +62,14 @@ class Feeds(private val context: Context) {
         val s = settings
         val previous = snapshot()
         // Where the phone is, for traffic that follows you: read once a refresh, as cheaply as can be.
-        val here = if (s.followLocation && s.trafficReady && (only == null || "traffic" in only || "map" in only)) {
+        val wantHere = (s.followLocation && s.trafficReady && (only == null || "traffic" in only || "map" in only)) ||
+            (s.weatherHere && s.weatherReady && (only == null || "weather" in only))
+        val here = if (wantHere) {
             runCatching { Here.where(context, maxAgeMillis = s.refreshMinutes * 60_000L) }.getOrNull()
         } else null
         coroutineScope {
             val jobs = listOfNotNull(
-                if (s.weatherReady) "weather" to async { runCatching { weather(s) } } else null,
+                if (s.weatherReady) "weather" to async { runCatching { weather(s, here.takeIf { s.weatherHere }) } } else null,
                 if (s.cryptoReady) "crypto" to async { runCatching { crypto(s) } } else null,
                 if (s.trafficReady) "traffic" to async { runCatching { traffic(s, here) } } else null,
                 if (TrafficMap.ready(s)) "map" to async { runCatching { TrafficMap.refresh(context, s, http, here) } } else null,
@@ -150,8 +152,22 @@ class Feeds(private val context: Context) {
 
     // ---- Each feed ----
 
-    private fun weather(s: FeedSettings): Map<String, String> {
-        val place = s.place!!
+    /** The town at [here], from Photon, kept while the phone stays within a few km; null if it can't tell. */
+    private fun townAt(here: Place): String? {
+        val key = "%.2f,%.2f".format(java.util.Locale.US, here.lat, here.lon)
+        townCache?.let { (k, town) -> if (k == key) return town }
+        val url = "https://photon.komoot.io/reverse".toHttpUrl().newBuilder()
+            .addQueryParameter("lat", here.lat.toString())
+            .addQueryParameter("lon", here.lon.toString())
+            .addQueryParameter("lang", "en")
+            .build()
+        val town = runCatching { FeedParsers.photonTown(get(url)) }.getOrNull() ?: return null
+        townCache = key to town
+        return town
+    }
+
+    private fun weather(s: FeedSettings, here: Place? = null): Map<String, String> {
+        val place = here?.let { Place(townAt(it) ?: s.place!!.name, it.lat, it.lon) } ?: s.place!!
         val url = "https://api.open-meteo.com/v1/forecast".toHttpUrl().newBuilder()
             .addQueryParameter("latitude", place.lat.toString())
             .addQueryParameter("longitude", place.lon.toString())
@@ -180,7 +196,20 @@ class Feeds(private val context: Context) {
             .addQueryParameter("vs_currencies", s.currency.lowercase())
             .addQueryParameter("include_24hr_change", "true")
             .build()
-        return FeedParsers.crypto(get(url), ids, s.currency.lowercase())
+        val out = FeedParsers.crypto(get(url), ids, s.currency.lowercase()).toMutableMap()
+        // The past week, day by day, for charts: one request a coin, so only the first few coins; a coin whose
+        // history fails just has none.
+        ids.entries.take(HISTORY_COINS).forEach { (symbol, id) ->
+            runCatching {
+                val history = "https://api.coingecko.com/api/v3/coins/$id/market_chart".toHttpUrl().newBuilder()
+                    .addQueryParameter("vs_currency", s.currency.lowercase())
+                    .addQueryParameter("days", "7")
+                    .addQueryParameter("interval", "daily")
+                    .build()
+                out += FeedParsers.cryptoHistory(get(history), symbol)
+            }
+        }
+        return out
     }
 
     private fun traffic(s: FeedSettings, here: Place?): Map<String, String> {
@@ -389,3 +418,9 @@ class Feeds(private val context: Context) {
         val coinIds = mutableMapOf<String, String>()
     }
 }
+
+/** How many coins get their past week fetched (one request each). */
+private const val HISTORY_COINS = 4
+
+/** The last place name looked up for where the phone is: rounded coordinates to the town. */
+@Volatile private var townCache: Pair<String, String>? = null

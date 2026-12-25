@@ -76,9 +76,9 @@ internal fun LazyStaggeredGridScope.LockItems() {
 private fun LockHowCard() {
     InfoCard(
         "One UI lock screen widgets",
-        "Pick a design here, then on your lock screen: touch and hold, tap Edit, tap the widgets under the clock and add " +
-            "AI Widget Maker's \"Lock screen widget\" (1x1 or 2x1). It shows in one color, matching your clock. Placed several? " +
-            "Pick which one each design goes to.",
+        "You can have up to three: Lock screen widget 1, 2 and 3, each showing the design you give it with Use. On your " +
+            "lock screen: touch and hold, tap Edit, tap the widgets under the clock and add them from AI Widget Maker (1x1 " +
+            "or 2x1). They show in one color, matching your clock.",
     )
 }
 
@@ -89,36 +89,33 @@ private fun LockDesigns() {
     val rev = lockRev.intValue
     val store = remember { LockStore(context) }
     val designs = remember(rev) { store.all() }
-    var placed by remember { mutableStateOf<List<Int>>(emptyList()) }
-    LaunchedEffect(rev) { placed = LockWidget.placed(context) }
+    var placed by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    LaunchedEffect(rev) { placed = LockWidget.placedSlots(context) }
     val values = PreviewTokens.state(context).collectAsState().value.values()
-    val shownOn = remember(rev, placed) { placed.associateWith { store.designFor(it).id } }
-    val default = remember(rev) { store.defaultId }
+    val slots = (1..LockStore.SLOTS).toList()
+    val shownIn = remember(rev) { slots.associateWith { store.designForSlot(it).id } }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         designs.forEach { design ->
-            val on = placed.filter { shownOn[it] == design.id }.map { placed.indexOf(it) + 1 }
+            val inSlots = slots.filter { shownIn[it] == design.id }
             LockDesignCard(
                 design = design,
                 glance = design.show(values),
-                status = when {
-                    on.isNotEmpty() -> if (placed.size == 1) "On your lock screen" else "On lock widget " + on.joinToString(", ")
-                    placed.isEmpty() && design.id == default -> "Picked"
-                    else -> null
+                status = inSlots.takeIf { it.isNotEmpty() }?.let { list ->
+                    "Lock widget " + list.joinToString(", ") + if (list.any { it in placed }) " · on your lock screen" else ""
                 },
-                placed = placed.mapIndexed { i, id -> id to "Lock widget ${i + 1} (now ${designs.firstOrNull { it.id == shownOn[id] }?.name ?: "Glance"})" },
-                onUse = { ids ->
+                slots = slots.map { slot ->
+                    slot to "Lock widget $slot · now ${designs.firstOrNull { it.id == shownIn[slot] }?.name ?: "Glance"}" + if (slot in placed) " (placed)" else ""
+                },
+                onUse = { slot ->
                     scope.launch {
-                        withContext(Dispatchers.IO) {
-                            ids.forEach { store.assign(it, design.id) }
-                            store.defaultId = design.id
-                        }
+                        withContext(Dispatchers.IO) { store.assignSlot(slot, design.id) }
                         lockRev.intValue++
                         useDesign(context, design)
                     }
                 },
                 onDelete = if (design.custom) ({
                     store.delete(design.id)
-                    if (store.defaultId == design.id) store.defaultId = LockDesign.GLANCE
+                    store.unassign(design.id)
                     lockRev.intValue++
                     scope.launch { LockWidget.refreshAll(context) }
                 }) else null,
@@ -148,8 +145,8 @@ private fun LockDesignCard(
     design: LockDesign,
     glance: LockGlance,
     status: String?,
-    placed: List<Pair<Int, String>>,
-    onUse: (List<Int>) -> Unit,
+    slots: List<Pair<Int, String>>,
+    onUse: (Int) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     Card(Modifier.fillMaxWidth(), border = cardEdge()) {
@@ -162,10 +159,10 @@ private fun LockDesignCard(
                 }
                 var menu by remember { mutableStateOf(false) }
                 Box {
-                    FilledTonalButton(onClick = { if (placed.size > 1) menu = true else onUse(placed.map { it.first }) }) { Text("Use") }
+                    FilledTonalButton(onClick = { menu = true }) { Text("Use") }
+                    // Which of the three lock widgets shows it.
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        placed.forEach { (id, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; onUse(listOf(id)) }) }
-                        DropdownMenuItem(text = { Text("All of them") }, onClick = { menu = false; onUse(placed.map { it.first }) })
+                        slots.forEach { (slot, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; onUse(slot) }) }
                     }
                 }
             }

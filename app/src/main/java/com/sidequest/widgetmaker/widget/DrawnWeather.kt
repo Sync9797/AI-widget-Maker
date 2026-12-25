@@ -180,6 +180,14 @@ internal object DrawnWeather {
         // A row on top for the words: the peak's percent over its hour, or "No rain expected".
         val labelBase = top + pen.capHeight(13f, true)
         val t = labelBase + 8
+        if (most == 0) {
+            // No rain coming: the line shows the temperature over the same hours instead.
+            val temps = (1..count).map { n -> deg(s.v("weather.h$n.temp"))?.toFloat() }
+            if (temps.all { it != null }) {
+                tempCurve(c, s, pen, temps.filterNotNull(), left, right, slot, labelBase, t, bottom)
+                return true
+            }
+        }
         DrawnArt.curve(c, chances, left + slot / 2, t, right - slot / 2 + 7f, bottom, 0, s, glowDot = false, color = RAIN, range = 0f to 100f)
         if (most == 0) {
             pen.text(c, "No rain expected", left + slot / 2 - 6, labelBase, 13f, s.sub, Weight.Medium)
@@ -193,6 +201,35 @@ internal object DrawnWeather {
             pen.text(c, label, (x - lw / 2).coerceIn(left, right - lw), labelBase, 13f, RAIN, Weight.Bold)
         }
         return true
+    }
+
+    /**
+     * The next hours' temperatures as a warm curve over their columns, the warmest (or, when it's cooling, the coolest)
+     * hour dotted, and words for the trend on top: "No rain · warming to 36°".
+     */
+    private fun tempCurve(c: Canvas, s: Spec, pen: Pen, temps: List<Float>, left: Float, right: Float, slot: Float, labelBase: Float, t: Float, bottom: Float) {
+        val lo = temps.min()
+        val hi = temps.max()
+        // A little room above and below, and at least a few degrees of scale, so a steady day reads as steady.
+        val spread = max(6f, hi - lo)
+        val mid = (hi + lo) / 2
+        val range = (mid - spread / 2 - 1) to (mid + spread / 2 + 1)
+        val rising = temps.last() > temps.first()
+        val falling = temps.last() < temps.first()
+        val color = if (falling) COOL else WARM
+        DrawnArt.curve(c, temps, left + slot / 2, t, right - slot / 2 + 7f, bottom, null, s, glowDot = false, color = color, range = range)
+        val mark = if (falling) temps.indices.minByOrNull { temps[it] } ?: 0 else temps.indices.maxByOrNull { temps[it] } ?: 0
+        val x = left + slot / 2 + (right - left - slot) * mark / max(1, temps.size - 1)
+        val y = bottom - (bottom - t - 7f) * (temps[mark] - range.first) / (range.second - range.first)
+        c.drawCircle(x, y, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = DrawnArt.withAlpha(color, 0x40) })
+        c.drawCircle(x, y, 3.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+        val peak = "${temps[mark].roundToInt()}°"
+        val words = when {
+            rising -> "No rain · warming to $peak"
+            falling -> "No rain · cooling to $peak"
+            else -> "No rain · steady near $peak"
+        }
+        pen.text(c, pen.fit(words, right - left - slot / 2 + 6, 13f, Weight.Medium), left + slot / 2 - 6, labelBase, 13f, s.sub, Weight.Medium)
     }
 
     // ---- Gauge ----

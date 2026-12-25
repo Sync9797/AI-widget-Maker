@@ -55,7 +55,7 @@ class LockWidget : GlanceAppWidget() {
             val rev = currentState(REV) ?: 0L
             val (glance, tokens) = remember(rev) {
                 val tokens = AiWidget.currentTokens(context)
-                LockStore(context).designFor(appWidgetId).show(tokens.values()) to tokens
+                LockStore(context).designForSlot(slotOf(context, appWidgetId)).show(tokens.values()) to tokens
             }
             val tap = glance.tap?.let { Taps.resolve(it, tokens) }
             val action = when (tap) {
@@ -152,11 +152,19 @@ class LockWidget : GlanceAppWidget() {
             else -> R.drawable.icon_music
         }
 
-        /** The placed lock screen widgets' ids. */
-        suspend fun placed(context: Context): List<Int> = runCatching {
+        /** Which of the three lock widgets (1 to 3) a placed widget is, by its provider. */
+        fun slotOf(context: Context, appWidgetId: Int): Int =
+            when (android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className) {
+                LockWidgetReceiver2::class.java.name -> 2
+                LockWidgetReceiver3::class.java.name -> 3
+                else -> 1
+            }
+
+        /** The slots (1 to 3) that are on the lock screen now. */
+        suspend fun placedSlots(context: Context): Set<Int> = runCatching {
             val manager = GlanceAppWidgetManager(context)
-            manager.getGlanceIds(LockWidget::class.java).map { manager.getAppWidgetId(it) }
-        }.getOrDefault(emptyList())
+            manager.getGlanceIds(LockWidget::class.java).map { slotOf(context, manager.getAppWidgetId(it)) }.toSet()
+        }.getOrDefault(emptySet())
 
         /** Redraws every lock screen glance with fresh data. */
         suspend fun refreshAll(context: Context) {
@@ -170,12 +178,13 @@ class LockWidget : GlanceAppWidget() {
     }
 }
 
-class LockWidgetReceiver : GlanceAppWidgetReceiver() {
+/** Lock screen widget 1. Each of the three has its own provider, so One UI lists all three and each keeps its design. */
+open class LockWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LockWidget()
-
-    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        super.onDeleted(context, appWidgetIds)
-        val store = LockStore(context)
-        appWidgetIds.forEach(store::forget)
-    }
 }
+
+/** Lock screen widget 2. */
+class LockWidgetReceiver2 : LockWidgetReceiver()
+
+/** Lock screen widget 3. */
+class LockWidgetReceiver3 : LockWidgetReceiver()

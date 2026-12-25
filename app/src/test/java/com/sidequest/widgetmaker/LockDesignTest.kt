@@ -14,7 +14,7 @@ class LockDesignTest {
         "weather.temp" to "58°", "weather.condition" to "Light rain", "weather.high" to "61°", "weather.low" to "49°",
         "crypto.XRP.price" to "$2.43", "crypto.XRP.change" to "-1.8%",
         "health.heart.last" to "64", "health.charge" to "72", "health.charge.label" to "Charged",
-        "health.rest" to "88", "health.sleep" to "7h 2m", "noop.stress" to "1.2", "noop.stress.label" to "Low", "noop.stress.pct" to "40",
+        "health.rest" to "88", "health.effort" to "8.4", "health.effort.pct" to "40", "health.sleep" to "7h 2m", "noop.stress" to "1.2", "noop.stress.label" to "Low", "noop.stress.pct" to "40",
         "notify.empty" to "Nothing new",
     )
 
@@ -24,6 +24,7 @@ class LockDesignTest {
         assertEquals(LockGlance("coin", "$2.43", "XRP $2.43", "▼ -1.8% today", "crypto"), preset("xrp").show(values))
         assertEquals(LockGlance("heart", "64", "64 bpm", "Heart rate", "health"), preset("heart").show(values))
         assertEquals(LockGlance("bolt", "72", "Charge 72%", "Charged", "health", ring = 0.72f), preset("charge").show(values))
+        assertEquals(LockGlance("steps", "8.4", "Effort 8.4", "Today", "health", ring = 0.4f), preset("effort").show(values))
         assertEquals(LockGlance("moon", "88", "Rest 88%", "7h 2m asleep", "health", ring = 0.88f), preset("rest").show(values))
         assertEquals(LockGlance("flame", "1.2", "Stress 1.2", "Low", "health", ring = 0.4f), preset("stress").show(values))
     }

@@ -66,6 +66,7 @@ data class LockDesign(
             LockDesign("heart", "Heart rate", "heart", "{health.heart.last}", "{health.heart.last} bpm", "Heart rate", tap = "health"),
             LockDesign("stress", "Stress", "flame", "{noop.stress}", "Stress {noop.stress}", "{noop.stress.label}", ring = "{noop.stress.pct}", tap = "health"),
             LockDesign("charge", "Charge", "bolt", "{health.charge}", "Charge {health.charge}%", "{health.charge.label}", ring = "{health.charge}", tap = "health"),
+            LockDesign("effort", "Effort", "steps", "{health.effort}", "Effort {health.effort}", "Today", ring = "{health.effort.pct}", tap = "health"),
             LockDesign("rest", "Rest", "moon", "{health.rest}", "Rest {health.rest}%", "{health.sleep} asleep", ring = "{health.rest}", tap = "health"),
             LockDesign("missed", "Missed notifications", "bell", "{notify.count} || 0", "{notify.new} || {notify.empty}", "{notify.1.line}", tap = "{notify.1.open}"),
         )

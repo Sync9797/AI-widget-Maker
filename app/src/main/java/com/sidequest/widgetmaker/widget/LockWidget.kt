@@ -81,7 +81,7 @@ class LockWidget : GlanceAppWidget() {
                 }
             } else {
                 // 2x1: the icon beside a bold line and a soft one.
-                // A long title (a quote) gets smaller type and up to three lines, its icon less room.
+                // A long title (a quote) gets smaller type and up to three lines (four with no detail line), its icon less room.
                 val long = glance.title.length > 22
                 val titleSize = when {
                     !long -> 14.sp
@@ -92,7 +92,7 @@ class LockWidget : GlanceAppWidget() {
                     Badge(icon, glance.ring, if (glance.ring != null) 32 else if (long) 16 else 22, density, white, null)
                     Spacer(GlanceModifier.width(if (long) 6.dp else 8.dp))
                     Column {
-                        Text(glance.title, style = TextStyle(color = white, fontSize = titleSize, fontWeight = FontWeight.Bold), maxLines = if (long) 3 else 1)
+                        Text(glance.title, style = TextStyle(color = white, fontSize = titleSize, fontWeight = FontWeight.Bold), maxLines = if (!long) 1 else if (glance.detail == null) 4 else 3)
                         glance.detail?.let { Text(it, style = TextStyle(color = soft, fontSize = if (long) 10.sp else 12.sp), maxLines = 1) }
                     }
                 }

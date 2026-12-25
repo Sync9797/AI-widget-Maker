@@ -165,6 +165,10 @@ class LockWidget : GlanceAppWidget() {
             "wind" -> R.drawable.icon_wind
             "sunglasses" -> R.drawable.icon_sunglasses
             "tanktop" -> R.drawable.icon_tanktop
+            "onfire" -> R.drawable.icon_onfire
+            "frozen" -> R.drawable.icon_frozen
+            "flood" -> R.drawable.icon_flood
+            "lightning" -> R.drawable.icon_lightning
             else -> R.drawable.icon_music
         }
 

@@ -286,4 +286,19 @@ class FeedParsersTest {
         org.junit.Assert.assertEquals("jacket", FeedParsers.garment(40.0, 78.0, true))
         org.junit.Assert.assertEquals("coat", FeedParsers.garment(4.0, 10.0, false))
     }
+
+    @Test
+    fun nwsAlertsNameTheWorstAndAnyFloodWarning() {
+        val body = """{"features":[{"properties":{"event":"Flood Watch","severity":"Moderate"}},
+            {"properties":{"event":"Flash Flood Warning","severity":"Severe"}},{"properties":{"event":"Wind Advisory","severity":"Minor"}}]}"""
+        val out = FeedParsers.nwsAlerts(body)
+        org.junit.Assert.assertEquals("Flash Flood Warning", out["weather.alert"])
+        org.junit.Assert.assertEquals("Flash Flood Warning", out["weather.flood"])
+        org.junit.Assert.assertEquals("", out["weather.storm"])
+        org.junit.Assert.assertEquals("Severe Thunderstorm Warning",
+            FeedParsers.nwsAlerts("""{"features":[{"properties":{"event":"Severe Thunderstorm Warning","severity":"Severe"}}]}""")["weather.storm"])
+        val watchOnly = FeedParsers.nwsAlerts("""{"features":[{"properties":{"event":"Flood Watch","severity":"Moderate"}}]}""")
+        org.junit.Assert.assertEquals("", watchOnly["weather.flood"])
+        org.junit.Assert.assertEquals("", FeedParsers.nwsAlerts("""{"features":[]}""")["weather.alert"])
+    }
 }

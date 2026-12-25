@@ -118,6 +118,8 @@ object FeedParsers {
             "weather.uv" to (uv?.roundToInt()?.toString() ?: "--"),
             "weather.wear" to garment(low, high, fahrenheit),
             "weather.hot" to if (high >= f(90, 32)) "1" else "",
+            "weather.scorching" to if (high >= f(100, 38)) "1" else "",
+            "weather.frozen" to if (low < f(5, -15)) "1" else "",
             "weather.windy" to if (gust != null && gust >= f(34, 55)) "1" else "",
             // Today's sun only matters while it's up; tomorrow's always does.
             "weather.sunglasses" to if (!wet && uv != null && uv >= 5 && (isDay || day != now.toLocalDate())) "1" else "",
@@ -399,6 +401,22 @@ object FeedParsers {
      * Every place in a Photon (OpenStreetMap) search answer, as one-line addresses: "12 Elm St, Lynchburg, VA 24501"
      * (house number and street, or the place's name, then town, state and postcode).
      */
+    /**
+     * The National Weather Service's active alerts for a point: weather.alert (the most severe one's name, like
+     * "Flood Warning", or "" with none), weather.flood (a flood warning's name) and weather.storm (a severe
+     * thunderstorm warning's name), each "" with none. Watches and advisories haven't happened yet, so only
+     * warnings count.
+     */
+    fun nwsAlerts(body: String): Map<String, String> {
+        val events = ((json.parseToJsonElement(body).obj()["features"] as? JsonArray) ?: JsonArray(emptyList()))
+            .mapNotNull { f -> f.obj()["properties"].obj().let { p -> p["event"].str()?.let { it to (p["severity"].str() ?: "") } } }
+        val rank = listOf("Extreme", "Severe", "Moderate", "Minor")
+        val worst = events.minByOrNull { (_, severity) -> rank.indexOf(severity).let { if (it < 0) rank.size else it } }?.first
+        val flood = events.map { it.first }.firstOrNull { it.contains("Flood", true) && it.contains("Warning", true) }
+        val storm = events.map { it.first }.firstOrNull { it.contains("Thunderstorm", true) && it.contains("Warning", true) }
+        return mapOf("weather.alert" to (worst ?: ""), "weather.flood" to (flood ?: ""), "weather.storm" to (storm ?: ""))
+    }
+
     /** The town in a Photon reverse lookup ("Lynchburg"); null if it names none. */
     fun photonTown(body: String): String? {
         val p = ((json.parseToJsonElement(body).obj()["features"] as? JsonArray)?.firstOrNull() ?: return null).obj()["properties"].obj()

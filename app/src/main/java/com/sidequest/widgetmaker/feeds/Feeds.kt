@@ -181,7 +181,19 @@ class Feeds(private val context: Context) {
             .addQueryParameter("temperature_unit", if (s.fahrenheit) "fahrenheit" else "celsius")
             .addQueryParameter("wind_speed_unit", if (s.fahrenheit) "mph" else "kmh")
             .build()
-        return FeedParsers.weather(get(url), place, s.fahrenheit)
+        val alerts = runCatching { alerts(place) }.getOrDefault(emptyMap())
+        return FeedParsers.weather(get(url), place, s.fahrenheit) + alerts
+    }
+
+    /**
+     * Weather warnings for [place] from the US National Weather Service (weather.alert, weather.flood). Only the
+     * US has them; anywhere else the request fails and there are none.
+     */
+    private fun alerts(place: Place): Map<String, String> {
+        val url = "https://api.weather.gov/alerts/active".toHttpUrl().newBuilder()
+            .addQueryParameter("point", "%.4f,%.4f".format(java.util.Locale.US, place.lat, place.lon))
+            .build()
+        return FeedParsers.nwsAlerts(get(url))
     }
 
     private fun crypto(s: FeedSettings): Map<String, String> {

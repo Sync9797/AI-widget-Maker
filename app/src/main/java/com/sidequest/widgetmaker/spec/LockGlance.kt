@@ -25,6 +25,13 @@ data class LockGlance(val icon: String, val short: String, val title: String, va
                 val short = Regex("(\\d+)\\s*min").find(inText)?.let { it.groupValues[1] + "m" } ?: inText.take(4)
                 return LockGlance("calendar", short, event, inText, "{calendar.1.link}")
             }
+            // A flood warning beats everything weather: wading in.
+            v("weather.flood")?.let { warning ->
+                return LockGlance("flood", "Flood", warning, "Avoid flooded roads", TapKind.weather.name)
+            }
+            v("weather.storm")?.let { warning ->
+                return LockGlance("lightning", "Storm", warning, "Get indoors", TapKind.weather.name)
+            }
             val rain = v("weather.rain")?.removeSuffix("%")?.trim()?.toIntOrNull()
             val weather = listOfNotNull(v("weather.temp"), v("weather.condition")).joinToString(" · ").ifEmpty { null }
             if (rain != null && rain >= RAIN) return LockGlance("umbrella", "$rain%", "$rain% rain", weather, TapKind.weather.name)
@@ -50,9 +57,13 @@ data class LockGlance(val icon: String, val short: String, val title: String, va
             val tap = TapKind.weather.name
             val wear = v("weather.wear")
             val low = v("weather.feelsLow")
+            if (v("weather.scorching") != null) v("weather.feelsHigh")?.let { high ->
+                return LockGlance("onfire", high, "Scorching", "Feels up to $high", tap)
+            }
             if (v("weather.hot") != null) v("weather.feelsHigh")?.let { high ->
                 return LockGlance("tanktop", high, "Hot day", "Feels up to $high", tap)
             }
+            if (v("weather.frozen") != null && low != null) return LockGlance("frozen", low, "Frozen", "Feels as cold as $low", tap)
             if (wear == "coat" && low != null) return LockGlance("jacket", low, "Coat weather", "Feels as cold as $low", tap)
             if (v("weather.windy") != null) v("weather.gusts")?.let { gusts ->
                 return LockGlance("wind", gusts.substringBefore(' '), "Windy today", "Gusts to $gusts", tap)

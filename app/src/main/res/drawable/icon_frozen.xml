@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same figure as icon_onfire, frozen in a block of ice with icicles: the ice filled, the figure cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M5,1H19L21,3V19.6L19,21.6H5L3,19.6V3ZM15.9,2.8L19.2,6.1L18.5,6.8L15.2,3.5ZM18.3,8.1L19.2,9L18.5,9.7L17.6,8.8Z M10.4,6.9a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0zM10.4,9.4h3.2c0.7,0 1.2,0.4 1.4,1l1.4,4.4 -1,0.4 -1.3,-3.6v3.4l1,5.6h-1.3l-1.5,-4.8h-0.6l-1.5,4.8H8.9l1,-5.6v-3.4l-1.3,3.6 -1,-0.4 1.4,-4.4c0.2,-0.6 0.7,-1 1.4,-1z M6,21.6H8.4L7.2,23.9ZM10.6,21.6H12.4L11.5,23.4ZM15.2,21.6H17.8L16.5,24Z" />
+</vector>

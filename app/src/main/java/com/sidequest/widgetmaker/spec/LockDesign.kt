@@ -56,7 +56,7 @@ data class LockDesign(
         val ICONS = listOf(
             "weather", "sun", "cloud", "rain", "umbrella", "snow", "storm", "heart", "flame", "bolt", "moon", "bell", "coin",
             "calendar", "music", "pause", "battery", "steps", "star", "sparkle", "smile", "phone", "car", "pin", "news", "ticket",
-            "thermometer", "watch", "check", "quote",
+            "thermometer", "watch", "check", "quote", "jacket", "wind", "sunglasses", "tanktop", "onfire", "frozen", "flood", "lightning",
         )
 
         val PRESETS = listOf(

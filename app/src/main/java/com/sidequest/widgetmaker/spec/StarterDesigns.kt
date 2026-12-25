@@ -1104,7 +1104,7 @@ internal object StarterDesigns {
               ${deviceBar(3, "")},
               ${deviceBar(4, "\"minHeight\":200,")},
               ${deviceBar(5, "\"minHeight\":250,")},
-              ${deviceBar(6, "\"minHeight\":300,")}]}]}""", ""","drawn":"devices""""),
+              ${deviceBar(6, "\"minHeight\":300,")}]}]}"""),
         ),
         Triple(
             "Battery", "Your battery big, and time left when tall.",

@@ -13,9 +13,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Drawn "Battery", "Device batteries", "Device batteries (circles)" and "Phone health" (see [DrawnArt]). A level is
+ * Drawn "Battery", "Device batteries (circles)" and "Phone health" (see [DrawnArt]). A level is
  * drawn in the accent, amber from 30% down and red from 15% down, always beside its number; charging adds a bolt.
- * (Battery fill keeps its own layout.)
+ * (Battery fill and Device batteries keep their own layouts.)
  */
 internal object DrawnPower {
     private const val AMBER = 0xFFF2A100.toInt()
@@ -162,48 +162,6 @@ internal object DrawnPower {
     /** No devices yet: the phone's own battery, so there is always one. */
     private fun devicesOrPhone(s: Spec) = devices(s).ifEmpty {
         listOf(Device("Phone", s.v("battery")?.toIntOrNull(), "phone", s.v("charging") != null))
-    }
-
-    fun deviceList(c: Canvas, s: Spec, pen: Pen) {
-        val w = s.wDp.toFloat()
-        val h = s.hDp.toFloat()
-        val p = pad(s)
-        val all = devicesOrPhone(s)
-        if (h < 130) {
-            // One strip: each device as its icon and number, side by side.
-            val fit = max(1, ((w - 2 * p + 8) / 68).toInt()).coerceAtMost(all.size)
-            val slot = (w - 2 * p) / fit
-            all.take(fit).forEachIndexed { i, d ->
-                val x = p + i * slot
-                icon(c, s, d.icon, x + 9, h / 2, 18f, levelColor(s, d.level).takeIf { d.level != null && d.level <= 30 } ?: s.sub)
-                val t = d.level?.let { "$it%" } ?: "--"
-                pen.text(c, pen.fit(t, slot - 26, 17f, Weight.Bold), x + 22, h / 2 + pen.capHalf(17f, true), 17f, s.ink, Weight.Bold)
-            }
-            return
-        }
-        val labelBase = label(c, s, pen, "battery", "Batteries", p, w - p)
-        val wide = w >= 300
-        val cols = if (wide && h < 280 && all.size > 3) 2 else 1
-        val gap = 20f
-        val colW = (w - 2 * p - (cols - 1) * gap) / cols
-        val top = labelBase + 14
-        val rowH = 44f
-        val perCol = max(1, ((h - p - top + 6) / rowH).toInt())
-        all.take(perCol * cols).forEachIndexed { i, d ->
-            val col = i / perCol
-            val row = i % perCol
-            val x = p + col * (colW + gap)
-            val y = top + row * rowH
-            val base = y + pen.capHeight(15f, false) + 2
-            icon(c, s, d.icon, x + 9, base - pen.capHalf(15f, false), 18f, s.sub)
-            val pct = d.level?.let { "$it%" } ?: "--"
-            val pw = pen.width(pct, 15f, Weight.Bold)
-            pen.textEnd(c, pct, x + colW, base, 15f, if (d.level != null && d.level <= 15) RED else s.ink, Weight.Bold)
-            val boltW = if (d.charging) 16f else 0f
-            if (d.charging) icon(c, s, "bolt", x + colW - pw - 10, base - pen.capHalf(15f, true), 14f, s.accent)
-            pen.text(c, pen.fit(d.name, colW - 26 - pw - boltW - 8, 15f, Weight.Medium), x + 26, base, 15f, s.ink, Weight.Medium)
-            bar(c, s, x + 26, x + colW, base + 9, d.level, levelColor(s, d.level), 6f)
-        }
     }
 
     // ---- Device batteries (circles) ----

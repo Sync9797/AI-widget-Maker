@@ -389,15 +389,25 @@ class MakerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Called when the app comes to the front: fresh data, then redraw widgets. */
+    /** When the app last redrew the placed widgets itself. */
+    private var lastRedraw = 0L
+
     fun refreshWidgets() {
         reload()
         viewModelScope.launch {
             val snapshot = feeds.snapshot()
             // Fetch now if the data is older than 15 minutes; the background job covers the rest.
+            var fetched = false
             if (System.currentTimeMillis() - snapshot.updatedAt > 15 * 60_000) {
-                runCatching { feeds.refresh() }.onSuccess { fresh -> _state.update { it.copy(snapshot = fresh) } }
+                runCatching { feeds.refresh() }.onSuccess { fresh -> fetched = true; _state.update { it.copy(snapshot = fresh) } }
             }
-            AiWidget.refreshAll(getApplication())
+            // Redrawing every placed widget takes a while with many of them, so not each time the app comes back:
+            // only with new data, or a minute after the last time.
+            val now = System.currentTimeMillis()
+            if (fetched || now - lastRedraw > 60_000) {
+                lastRedraw = now
+                kotlinx.coroutines.withContext(Dispatchers.Default) { AiWidget.refreshAll(getApplication()) }
+            }
         }
     }
 

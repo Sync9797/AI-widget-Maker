@@ -231,9 +231,14 @@ class LockWidget : GlanceAppWidget() {
          * Android limits how often this may change, so it's called when a slot changes and when the app opens.
          */
         @OptIn(androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi::class)
-        suspend fun publishPreviews(context: Context) {
-            if (android.os.Build.VERSION.SDK_INT < 35) return
+        suspend fun publishPreviews(context: Context) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            if (android.os.Build.VERSION.SDK_INT < 35) return@withContext
             val app = context.applicationContext
+            // Only when a slot's design changed since the last time.
+            val prefs = app.getSharedPreferences("lock_previews", Context.MODE_PRIVATE)
+            val designs = (1..3).joinToString("\n") { LockStore(app).designForSlot(it).toString() }
+            if (prefs.getString("designs", null) == designs) return@withContext
+            prefs.edit().putString("designs", designs).apply()
             val manager = android.appwidget.AppWidgetManager.getInstance(app)
             val tokens = AiWidget.currentTokens(app)
             val store = LockStore(app)

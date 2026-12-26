@@ -193,12 +193,20 @@ fun DesignPreview(
                     art.edge?.let { edge ->
                         Image(remember(edge) { edge.asImageBitmap() }, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                     }
-                    // A drawn design: one picture, as on the home screen.
-                    val drawn = remember(design, panel, art, tokens, dark) {
-                        com.sidequest.widgetmaker.widget.DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, tokens.values(), dark)?.bitmap
-                    }
-                    if (drawn != null) {
-                        Image(remember(drawn) { drawn.asImageBitmap() }, contentDescription = design.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                    // A drawn design: one picture, as on the home screen. It's drawn in the background (a screen
+                    // of them drawn on the main thread, again each time the values change, made the app stutter),
+                    // and only when the values change; the last picture stays up meanwhile.
+                    if (design.drawn != null && com.sidequest.widgetmaker.spec.Shapes.family(panel.shape) == com.sidequest.widgetmaker.spec.ShapeFamily.card) {
+                        val values = tokens.values()
+                        val drawn by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, design, panel, art, values, dark) {
+                            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                runCatching {
+                                    com.sidequest.widgetmaker.widget.DrawnArt.forPanel(context, design, panel.shape, panel.width.toInt(), panel.height.toInt(), art.styler, values, dark)
+                                        ?.bitmap?.asImageBitmap()
+                                }.getOrNull()
+                            } ?: value
+                        }
+                        drawn?.let { Image(it, contentDescription = design.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
                         return@Box
                     }
                     // A scrolling list runs down to a curved bottom edge, cut off along it, as on the home screen.

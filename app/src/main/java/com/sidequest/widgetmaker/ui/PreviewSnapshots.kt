@@ -17,7 +17,8 @@ import java.io.File
  * straight away the next time the app starts, without drawing a widget at all.
  */
 object PreviewSnapshots {
-    private const val MAX = 32
+    private const val MAX = 48
+    @Volatile private var pruned = false
     private val pictures = object : LinkedHashMap<String, ImageBitmap>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > MAX
     }
@@ -44,6 +45,12 @@ object PreviewSnapshots {
     fun save(context: Context, key: String, picture: ImageBitmap) {
         put(key, picture)
         runCatching {
+            // Once a run: drop pictures not used for 3 days (a design's picture is made again each day).
+            if (!pruned) {
+                pruned = true
+                val old = System.currentTimeMillis() - 3 * 24 * 3_600_000L
+                File(context.cacheDir, "previews").listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
+            }
             val file = file(context, key)
             file.parentFile?.mkdirs()
             file.outputStream().use { picture.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }

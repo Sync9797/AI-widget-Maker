@@ -361,7 +361,7 @@ internal fun SavedCard(
             }
             if (count > 1) Text("On $count widgets", style = MaterialTheme.typography.bodySmall)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                DesignPreview(saved.design, PreviewSize.Wide, theme)
+                GalleryPreview(saved.design.name, saved.design, theme, size = PreviewSize.Wide)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { choosingSize = true }) { Text("Add to home screen") }

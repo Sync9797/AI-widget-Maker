@@ -98,8 +98,8 @@ class NoopChangedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         NoopBridge.invalidate()
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.Default).launch {
+        val pending: android.content.BroadcastReceiver.PendingResult? = goAsync()
+        com.sidequest.widgetmaker.widget.Background.scope.launch {
             try {
                 val store = DesignStore(app)
                 val manager = androidx.glance.appwidget.GlanceAppWidgetManager(app)
@@ -108,7 +108,7 @@ class NoopChangedReceiver : BroadcastReceiver() {
                     if (DesignParser.encode(design).contains("{health.")) AiWidget.refresh(app, id)
                 }
             } finally {
-                pending.finish()
+                runCatching { pending?.finish() }
             }
         }
     }

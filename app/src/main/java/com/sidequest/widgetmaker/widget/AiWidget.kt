@@ -341,12 +341,12 @@ class PinnedReceiver : BroadcastReceiver() {
         store.assign(appWidgetId, designId)
         // The widget keeps the design's shape itself too (a pill stays a pill).
         store.get(designId)?.design?.shape?.takeIf { it != WidgetShape.rounded }?.let { store.setShapeFor(appWidgetId, it) }
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.Default).launch {
+        val pending: android.content.BroadcastReceiver.PendingResult? = goAsync()
+        com.sidequest.widgetmaker.widget.Background.scope.launch {
             try {
                 updateWidget(context, appWidgetId)
             } finally {
-                pending.finish()
+                runCatching { pending?.finish() }
             }
         }
     }

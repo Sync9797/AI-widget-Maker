@@ -294,10 +294,9 @@ open class LockWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: android.appwidget.AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         BatteryWatch.watch(context)
-        val pending = goAsync()
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
-            try { LockWidget.refreshAll(context) } finally { pending.finish() }
-        }
+        // No goAsync() here: Glance's onUpdate above has taken it already, so a second one is null (it crashed the
+        // app on every lock widget update, as after each app update).
+        Background.scope.launch { LockWidget.refreshAll(context) }
     }
 }
 

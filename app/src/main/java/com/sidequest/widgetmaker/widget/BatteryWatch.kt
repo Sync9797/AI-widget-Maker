@@ -71,18 +71,18 @@ object BatteryWatch {
                         val first = lastShown == null
                         lastShown = reading
                         if (first) return // The sticky reading on registering: widgets already show it.
-                        val pending = goAsync()
-                        CoroutineScope(Dispatchers.Default).launch {
-                            try { redraw(app) } finally { pending.finish() }
+                        val pending: android.content.BroadcastReceiver.PendingResult? = goAsync()
+                        com.sidequest.widgetmaker.widget.Background.scope.launch {
+                            try { redraw(app) } finally { runCatching { pending?.finish() } }
                         }
                     }
                 }, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 // The screen turning on: the lock screen is about to be seen, so its widgets get fresh values.
                 app.registerReceiver(object : BroadcastReceiver() {
                     override fun onReceive(c: Context, intent: Intent) {
-                        val pending = goAsync()
-                        CoroutineScope(Dispatchers.Default).launch {
-                            try { LockWidget.onScreenOn(app) } finally { pending.finish() }
+                        val pending: android.content.BroadcastReceiver.PendingResult? = goAsync()
+                        com.sidequest.widgetmaker.widget.Background.scope.launch {
+                            try { LockWidget.onScreenOn(app) } finally { runCatching { pending?.finish() } }
                         }
                     }
                 }, IntentFilter(Intent.ACTION_SCREEN_ON))

@@ -113,7 +113,7 @@ private fun TapActivity.learnPlace() {
     // The first tap also turns the parts' own taps on (see DesignWidget), so it redraws then too.
     if ((moved || first) && store.themeFor(id).showsWallpaper) {
         val app = applicationContext
-        CoroutineScope(Dispatchers.Default).launch { runCatching { updateWidget(app, id) } }
+        com.sidequest.widgetmaker.widget.Background.scope.launch { runCatching { updateWidget(app, id) } }
     }
 }
 

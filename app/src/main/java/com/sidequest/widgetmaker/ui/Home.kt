@@ -747,28 +747,29 @@ fun Masonry(columns: Int, spacing: Dp, modifier: Modifier = Modifier, content: @
 private val galleryQueue = kotlinx.coroutines.sync.Mutex()
 
 /**
- * A design's preview in a list: a picture of it when one was taken already (coming back to the list shows it at
- * once), else drawn live in its turn, with still weather icons, and a picture taken once it's fully drawn.
- *
- * A [menu] example (beside a category's name) is only a picture: kept on the phone and keyed by the design, the
- * theme, the look and dark mode, not by the time or the data, so after the first time the menu never draws a widget.
+ * A design's preview while browsing (the gallery, the category menu, your widgets): only a picture. It's drawn live
+ * once, in its turn, with still weather icons, then kept on the phone, keyed by the design, its size, the theme, the
+ * look, dark mode and the day, so browsing shows pictures and draws no widget, and each is drawn afresh once a day
+ * (or when it changes). The live preview is where a design is opened: in the editor and a widget's settings.
  */
 @Composable
-private fun GalleryPreview(title: String, design: com.sidequest.widgetmaker.spec.WidgetDesign, theme: WidgetTheme, menu: Boolean = false) {
+internal fun GalleryPreview(
+    title: String, design: com.sidequest.widgetmaker.spec.WidgetDesign, theme: WidgetTheme, menu: Boolean = false,
+    size: PreviewSize = PreviewSize.Square,
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val tokens by PreviewTokens.state(context).collectAsState()
     val store = remember { com.sidequest.widgetmaker.data.DesignStore(context) }
     val look = store.look
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    // The design as text, worked out once: a menu picture is kept on the phone by it.
-    val designText = if (menu) remember(design) { com.sidequest.widgetmaker.spec.DesignParser.encode(design) } else ""
-    // What the picture shows: a change to any of these (or, outside the menu, the data or a new minute) draws it afresh.
-    val key = if (menu) "menu|$theme|$look|$dark|$designText"
-    else "$title|$theme|$look|$dark|${System.identityHashCode(tokens)}|${System.currentTimeMillis() / 60_000}"
-    // The menu's picture from the phone, read off the main thread; until it's looked for, a placeholder.
-    var looked by remember(key) { mutableStateOf(!menu || PreviewSnapshots.get(key) != null) }
+    // The design as text, worked out once: its picture is kept on the phone by it.
+    val designText = remember(design) { com.sidequest.widgetmaker.spec.DesignParser.encode(design) }
+    // What the picture shows: a change to any of these draws it afresh (the menu's examples keep theirs past the day).
+    val day = if (menu) "" else java.time.LocalDate.now().toString()
+    val key = "${if (menu) "menu" else size.name}|$theme|$look|$dark|$day|$designText"
+    // The picture from the phone, read off the main thread; until it's looked for, a placeholder.
+    var looked by remember(key) { mutableStateOf(PreviewSnapshots.get(key) != null) }
     val stored by produceState(PreviewSnapshots.get(key), key) {
-        if (value == null && menu) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PreviewSnapshots.load(context, key) }
+        if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PreviewSnapshots.load(context, key) }
         looked = true
     }
     stored?.let { picture ->
@@ -791,7 +792,7 @@ private fun GalleryPreview(title: String, design: com.sidequest.widgetmaker.spec
     }
     if (!turn || !looked) {
         Box(
-            Modifier.size(PreviewSize.Square.width * 0.9f, PreviewSize.Square.height * 0.9f)
+            Modifier.size(size.width * 0.9f, size.height * 0.9f)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f), RoundedCornerShape(26.dp)),
         )
         return
@@ -811,15 +812,14 @@ private fun GalleryPreview(title: String, design: com.sidequest.widgetmaker.spec
             }
         },
     ) {
-        DesignPreview(design, PreviewSize.Square, theme, still = true, onReady = { ready = true })
+        DesignPreview(design, size, theme, still = true, onReady = { ready = true })
     }
     LaunchedEffect(ready) {
         if (ready && recorded) {
             // A couple of frames for the drawn background to show, then keep a picture of it.
             kotlinx.coroutines.delay(150)
             runCatching { layer.toImageBitmap() }.getOrNull()?.let { picture ->
-                if (menu) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PreviewSnapshots.save(context, key, picture) }
-                else PreviewSnapshots.put(key, picture)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PreviewSnapshots.save(context, key, picture) }
             }
         }
     }

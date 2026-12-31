@@ -54,6 +54,20 @@ object Alerts {
     }.getOrDefault(emptyList())
 
     /** Reads what's in the shade now (called whenever a notification comes or goes) and redraws if it changed. */
+    private var syncing: kotlinx.coroutines.Job? = null
+
+    /**
+     * [sync], a second after the last change: notifications come in bursts, and their ranking is updated many times
+     * an hour, so reading them all again for each one was a steady drain on the battery.
+     */
+    fun syncSoon(listener: NotificationListenerService) {
+        syncing?.cancel()
+        syncing = scope.launch {
+            kotlinx.coroutines.delay(1_000)
+            runCatching { sync(listener) }
+        }
+    }
+
     fun sync(listener: NotificationListenerService) {
         service = WeakReference(listener)
         val active = runCatching { listener.activeNotifications }.getOrNull() ?: return

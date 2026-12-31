@@ -211,7 +211,17 @@ class Feeds(private val context: Context) {
             .build()
         val out = FeedParsers.crypto(get(url), ids, s.currency.lowercase()).toMutableMap()
         // The past week, day by day, for charts: one request a coin, so only the first few coins; a coin whose
-        // history fails just has none.
+        // history fails just has none. It changes once a day, so it's fetched every 6 hours and kept in between.
+        val historyKey = "history|${s.currency}|${ids.keys.take(HISTORY_COINS)}"
+        val historyAt = prefs.getLong(historyKey, 0L)
+        if (System.currentTimeMillis() - historyAt < 6 * 3_600_000L) {
+            val kept = snapshot().values
+            ids.keys.take(HISTORY_COINS).forEach { symbol ->
+                kept.filterKeys { it == "crypto.$symbol.days" || it == "crypto.$symbol.week" }.let(out::putAll)
+            }
+            if (ids.keys.take(HISTORY_COINS).all { "crypto.$it.days" in out }) return out
+        }
+        prefs.edit().putLong(historyKey, System.currentTimeMillis()).apply()
         ids.entries.take(HISTORY_COINS).forEach { (symbol, id) ->
             runCatching {
                 val history = "https://api.coingecko.com/api/v3/coins/$id/market_chart".toHttpUrl().newBuilder()

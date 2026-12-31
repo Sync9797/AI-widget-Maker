@@ -25,9 +25,10 @@ import java.util.concurrent.TimeUnit
  *  - while the app is running (the app open, the music listener on, or right after a widget
  *    update), it listens for battery changes and redraws battery widgets on each new percent or
  *    plug in/out, straight away;
- *  - otherwise a light check redraws them every few minutes (2 while charging, 5 on battery).
+ *  - otherwise a light check redraws them every few minutes (5 while charging, 15 on battery).
  *    Android holds it back while the phone sleeps, and it runs on waking, before you'd look.
- * Only widgets showing the battery are redrawn, and the check stops when none are placed.
+ * Only home widgets showing the battery are redrawn, and the check stops when none are placed. Lock widgets
+ * don't keep it going: the screen turning on redraws them, when they are about to be seen.
  */
 object BatteryWatch {
     /** Tokens that read the phone's battery right now. */
@@ -37,7 +38,7 @@ object BatteryWatch {
     fun showsBattery(designJson: String): Boolean = TOKENS.any { designJson.contains(it) }
 
     /** How long until the next check: charging moves about a percent a minute, using the phone much less. */
-    fun nextCheckMinutes(charging: Boolean): Long = if (charging) 2 else 5
+    fun nextCheckMinutes(charging: Boolean): Long = if (charging) 5 else 15
 
     /** What a widget shows of the battery; a redraw is due only when this changes. */
     data class Reading(val level: Int?, val plugged: Boolean, val status: Int)
@@ -91,13 +92,16 @@ object BatteryWatch {
         }
     }
 
-    /** Redraws the widgets that show the battery, and the lock widgets; false when none are placed. */
+    /**
+     * Redraws the home widgets that show the battery, and the lock widgets if what they show changed; false when no
+     * home widget shows the battery (the every-few-minutes check then stops).
+     */
     suspend fun redraw(context: Context): Boolean {
         val store = DesignStore(context)
         val manager = GlanceAppWidgetManager(context)
-        // Lock widgets (they show the battery in Glance, and the rest goes stale too).
-        var any = LockWidget.placedSlots(context).isNotEmpty()
-        if (any) LockWidget.refreshAll(context)
+        // Lock widgets (they show the battery in Glance): redrawn only if that changed what they show.
+        if (LockWidget.placedSlots(context).isNotEmpty()) LockWidget.refreshAll(context)
+        var any = false
         manager.getGlanceIds(AiWidget::class.java).forEach { id ->
             val design = store.designFor(manager.getAppWidgetId(id))?.design ?: return@forEach
             if (showsBattery(DesignParser.encode(design))) {

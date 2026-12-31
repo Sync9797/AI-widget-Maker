@@ -41,12 +41,12 @@ class MusicListener : NotificationListenerService() {
         // A player redraws its notification when it pauses or plays: a second way to notice, if its session's own
         // callback didn't come.
         if (isMedia(sbn)) follow()
-        com.sidequest.widgetmaker.notify.Alerts.sync(this)
+        com.sidequest.widgetmaker.notify.Alerts.syncSoon(this)
     }
 
     override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) {
         if (isMedia(sbn)) follow()
-        com.sidequest.widgetmaker.notify.Alerts.sync(this)
+        com.sidequest.widgetmaker.notify.Alerts.syncSoon(this)
     }
 
     private fun isMedia(sbn: android.service.notification.StatusBarNotification?): Boolean {
@@ -57,7 +57,7 @@ class MusicListener : NotificationListenerService() {
     }
 
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) =
-        com.sidequest.widgetmaker.notify.Alerts.sync(this)
+        com.sidequest.widgetmaker.notify.Alerts.syncSoon(this)
 
     override fun onListenerDisconnected() {
         runCatching { sessions?.removeOnActiveSessionsChangedListener(onSessions) }

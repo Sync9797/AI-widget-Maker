@@ -202,20 +202,31 @@ class LockWidget : GlanceAppWidget() {
             val app = context.applicationContext
             runCatching {
                 val manager = GlanceAppWidgetManager(app)
-                val ids = manager.getGlanceIds(LockWidget::class.java)
-                ids.forEach { id -> runCatching { pushNow(app, manager.getAppWidgetId(id)) } }
-                ids.forEach { id ->
+                manager.getGlanceIds(LockWidget::class.java).forEach { id ->
+                    val appWidgetId = manager.getAppWidgetId(id)
+                    val loaded = runCatching { load(app, appWidgetId) }.getOrNull() ?: return@forEach
+                    // Drawing is what costs battery: only when what it shows changed (the battery, the screen
+                    // turning on and each refresh all ask, and most of the time nothing has).
+                    if (lastShown[appWidgetId] == loaded.first) return@forEach
+                    lastShown[appWidgetId] = loaded.first
+                    runCatching { pushNow(app, appWidgetId, loaded) }
                     updateAppWidgetState(app, id) { it[REV] = System.nanoTime() }
                     LockWidget().update(app, id)
                 }
             }
         }
 
+        /** What each lock widget (by its id) was last drawn showing, while the app runs. */
+        private val lastShown = java.util.concurrent.ConcurrentHashMap<Int, com.sidequest.widgetmaker.spec.LockGlance>()
+
         /** Draws one lock widget now, at each size the lock screen may show it, and hands it over. */
         @OptIn(androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi::class)
-        private suspend fun pushNow(context: Context, appWidgetId: Int) {
+        private suspend fun pushNow(
+            context: Context, appWidgetId: Int,
+            loaded: Pair<com.sidequest.widgetmaker.spec.LockGlance, com.sidequest.widgetmaker.spec.Tokens> = load(context, appWidgetId),
+        ) {
             val manager = android.appwidget.AppWidgetManager.getInstance(context)
-            val (glance, tokens) = load(context, appWidgetId)
+            val (glance, tokens) = loaded
             val sizes = sizesOf(manager.getAppWidgetOptions(appWidgetId))
             suspend fun at(size: androidx.compose.ui.unit.DpSize) = androidx.glance.appwidget.GlanceRemoteViews()
                 .compose(context, size) { LockWidget().Content(context, glance, tokens) }.remoteViews

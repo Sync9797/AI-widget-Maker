@@ -19,7 +19,7 @@ class BatteryWatchTest {
 
     @Test
     fun checksComeSoonerWhileCharging() {
-        assertEquals(2L, BatteryWatch.nextCheckMinutes(charging = true))
-        assertEquals(5L, BatteryWatch.nextCheckMinutes(charging = false))
+        assertEquals(5L, BatteryWatch.nextCheckMinutes(charging = true))
+        assertEquals(15L, BatteryWatch.nextCheckMinutes(charging = false))
     }
 }
